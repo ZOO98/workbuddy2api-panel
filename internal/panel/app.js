@@ -3356,11 +3356,17 @@ function renderLiveTasks(d) {
     return;
   }
   empty.style.display = 'none';
-  list.innerHTML = groups.map(g =>
-    '<div class="qgroup" title="' + esc(g.tip) + '"><header><span class="nm">' + remarkName(g.uid, esc(g.nick || String(g.uid).slice(0, 8))) + '</span>' +
-    '<span class="cnt">' + esc(g.cnt) + '</span><span class="grow"></span>' +
-    '<button class="xs" data-live-uid="' + esc(g.uid) + '">打开任务</button></header>' +
-    g.rows.map(qrowHTML).join('') + '</div>').join('');
+  list.innerHTML = groups.map(g => {
+    const shown = g.rows.slice(0, 3);
+    const extra = g.rows.length - shown.length;
+    return '<div class="qgroup" title="' + esc(g.tip) + '"><header>' +
+      '<div class="qgroup-who"><span class="nm">' + remarkName(g.uid, esc(g.nick || String(g.uid).slice(0, 8))) + '</span>' +
+      '<span class="cnt">' + esc(g.cnt) + '</span></div>' +
+      '<button class="xs" data-live-uid="' + esc(g.uid) + '">打开任务</button></header>' +
+      '<div class="qgroup-rows">' + shown.map(qrowHTML).join('') + '</div>' +
+      (extra > 0 ? '<div class="qgroup-more">还有 ' + extra + ' 项任务，点「打开任务」查看全部</div>' : '') +
+      '</div>';
+  }).join('');
   $('liveSummary').textContent = liveSummary(accts, d);
 }
 function liveSummary(accts, d) {
@@ -3639,9 +3645,15 @@ function renderQueue(groups, progress, emptyTitle, emptyDesc) {
     const tasks = g.rows.filter(row => row.kind !== 'account' && row.kind !== 'job').length;
     // cnt 给后台任务用（"每日定时 · 执行中"）；扫描/队列按任务项数自己算
     const cnt = g.cnt ? g.cnt : (tasks ? tasks + ' 项任务' : '账号状态');
-    return '<div class="qgroup" title="' + esc(g.tip || '') + '"><header><span class="nm">' + remarkName(g.uid, esc(g.nick || g.uid.slice(0, 12))) + '</span><span class="cnt">' + esc(cnt) + '</span><span class="grow"></span>' +
+    const shown = g.rows.slice(0, 3);
+    const extra = g.rows.length - shown.length;
+    return '<div class="qgroup" title="' + esc(g.tip || '') + '"><header>' +
+      '<div class="qgroup-who"><span class="nm">' + remarkName(g.uid, esc(g.nick || g.uid.slice(0, 12))) + '</span>' +
+      '<span class="cnt">' + esc(cnt) + '</span></div>' +
       '<button class="xs" data-task-uid="' + esc(g.uid) + '">查看任务</button></header>' +
-      g.rows.map(qrowHTML).join('') + '</div>';
+      '<div class="qgroup-rows">' + shown.map(qrowHTML).join('') + '</div>' +
+      (extra > 0 ? '<div class="qgroup-more">还有 ' + extra + ' 项，点「查看任务」查看全部</div>' : '') +
+      '</div>';
   }).join('');
   const taskCount = groups.reduce((sum, group) => sum + group.rows.filter(row => row.kind !== 'account').length, 0);
   $('tcSummary').textContent = taskCount + ' 项任务' + (total > taskCount ? ' · ' + (total - taskCount) + ' 条账号状态' : '') +
@@ -4125,11 +4137,13 @@ function renderUsageChart(series) {
     return;
   }
 
-  // 缓存命中率 = 命中/(命中+未命中)。无使用量的分桶（req===0 或 tt===0）不作为命中率节点，
-  // 避免客观上无请求却画出 0% 误导折线。
+  // 缓存命中率 = 命中/(命中+未命中)。无使用量或极低消耗分桶（< max(10k, 峰值 0.5%)）
+  // 不作为命中率节点，避免少量极短对话把曲线拉到 0% 造成失真。
+  const peakTok = Math.max(1, ...pts.map(p => p.tt));
+  const minHitTok = Math.max(10000, peakTok * 0.005);
   let hasHit = false;
   for (const p of pts) {
-    p.rate = (p.req > 0 && p.tt > 0 && (p.ch + p.cm) > 0) ? p.ch / (p.ch + p.cm) : null;
+    p.rate = (p.req > 0 && p.tt >= minHitTok && (p.ch + p.cm) >= 5000) ? p.ch / (p.ch + p.cm) : null;
     if (p.rate !== null) hasHit = true;
   }
 

@@ -1358,15 +1358,15 @@ button.primary:hover:not(:disabled) {
   background: var(--surface-2);
 }
 
-/* 浅底分段滑块风格（对齐小程序 segmented-control） */
+/* 浅底分段滑块风格（全站统一蓝色体系） */
 .vtabs {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
-  background: #f3f7f5;
-  border: 1px solid #d4e2db;
+  background: #eef2f7;
+  border: 1px solid #dbe4f0;
 }
 [data-theme="dark"] .vtabs {
   background: rgba(255, 255, 255, .06);
@@ -1378,20 +1378,21 @@ button.primary:hover:not(:disabled) {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #5d7269;
+  color: #475569;
   font-size: 12px;
   font-weight: 600;
   transition: background .16s ease, color .16s ease;
 }
 [data-theme="dark"] .vtabs button { color: var(--ink-2); }
-.vtabs button:hover:not(.on) { background: rgba(20, 59, 50, .06); color: var(--ink); border-color: transparent; }
+.vtabs button:hover:not(.on) { background: rgba(37, 99, 235, .08); color: #1d4ed8; border-color: transparent; }
 .vtabs button.on {
-  background: #143b32;
+  background: #2563eb;
   color: #ffffff;
-  box-shadow: 0 1px 3px rgba(20, 59, 50, .18);
+  box-shadow: 0 1px 3px rgba(37, 99, 235, .28);
 }
 [data-theme="dark"] .vtabs button.on { background: #2563eb; color: #fff; }
-.vtabs button.on .cnt { color: rgba(255, 255, 255, .82); }
+.vtabs button.on .cnt { color: rgba(255, 255, 255, .86); }
+.ml-mode button.on { background: #2563eb !important; color: #ffffff !important; border-color: #2563eb !important; }
 
 /* 顶栏品牌标识 */
 .agy-top-brand {
@@ -1403,7 +1404,10 @@ button.primary:hover:not(:disabled) {
   letter-spacing: -.02em;
   color: var(--ink);
   white-space: nowrap;
+  text-decoration: none;
+  transition: color .14s ease;
 }
+a.agy-top-brand:hover { color: #2563eb; }
 .agy-brand-dot {
   width: 9px;
   height: 9px;
@@ -1761,8 +1765,8 @@ html[data-view="mobile"] .acc-cards {
   height: 24px;
   padding: 2px;
   border-radius: 8px;
-  background: #f3f7f5;
-  border: 1px solid #d4e2db;
+  background: #eef2f7;
+  border: 1px solid #dbe4f0;
   flex: none;
   user-select: none;
 }
@@ -1777,17 +1781,17 @@ html[data-view="mobile"] .acc-cards {
   width: calc((100% - 4px) / 3);
   height: calc(100% - 4px);
   border-radius: 6px;
-  background: #143b32;
+  background: #2563eb;
   transition: transform .2s cubic-bezier(.22, 1, .36, 1), background-color .18s ease;
   pointer-events: none;
 }
 .sched-slider[data-mode="keepalive"] .sched-slider-thumb {
   transform: translateX(100%);
-  background: #1d4ed8;
+  background: #0ea5e9;
 }
 .sched-slider[data-mode="disabled"] .sched-slider-thumb {
   transform: translateX(200%);
-  background: #52525b;
+  background: #64748b;
 }
 .sched-slider button {
   position: relative;
@@ -1800,7 +1804,7 @@ html[data-view="mobile"] .acc-cards {
   min-height: 0;
   font-size: 11px;
   font-weight: 600;
-  color: #5d7269;
+  color: #475569;
   cursor: pointer;
   line-height: 1;
   transition: color .16s ease;
@@ -2050,13 +2054,13 @@ html[data-view="mobile"] .kpis.k5 { grid-template-columns: repeat(2, minmax(0, 1
   white-space: nowrap;
 }
 
-/* 5. 任务中心：卡片化网格 */
+/* 5. 任务中心：固定高度统一卡片 + 最多3行 + 小字在账号下方 */
 .tc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 12px 14px 14px;
-  align-items: start;
+  align-items: stretch;
 }
 @media (min-width: 1200px) {
   .tc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2067,12 +2071,129 @@ html[data-view="mobile"] .tc-grid {
 }
 .tc-grid .qgroup {
   margin: 0;
+  height: 196px;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 1px 2px rgba(15, 23, 42, .035);
   overflow: hidden;
 }
+.tc-grid .qgroup > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  flex: none;
+}
+.tc-grid .qgroup-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.tc-grid .qgroup-who .nm {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc-grid .qgroup-who .cnt {
+  font-size: 11px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc-grid .qgroup-rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.tc-grid .qgroup-more {
+  padding: 3px 12px 6px;
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-top: auto;
+  flex: none;
+}
+
+/* 代理池（图4）& 模型限流映射（图5）列宽校准 */
+#view-proxies table.proxy-table th:nth-child(1) { width: 19%; }
+#view-proxies table.proxy-table th:nth-child(2) { width: 24%; }
+#view-proxies table.proxy-table th:nth-child(3) { width: 7%; }
+#view-proxies table.proxy-table th:nth-child(4) { width: 8%; }
+#view-proxies table.proxy-table th:nth-child(5) { width: 12%; }
+#view-proxies table.proxy-table th:nth-child(6) { width: 7%; }
+#view-proxies table.proxy-table th:nth-child(7) { width: 6%; }
+#view-proxies table.proxy-table th:nth-child(8) { width: 5%; }
+#view-proxies table.proxy-table th:nth-child(9) { width: 12%; }
+#view-proxies table.proxy-table td:nth-child(2) { word-break: normal; white-space: nowrap; }
+#view-proxies table.proxy-table td:last-child { overflow: visible; white-space: nowrap; }
+
+#view-modellimits table.acc th:nth-child(1) { width: 6.5%; }
+#view-modellimits table.acc th:nth-child(2) { width: 13.5%; }
+#view-modellimits table.acc th:nth-child(3) { width: 6%; }
+#view-modellimits table.acc th:nth-child(4) { width: 8%; }
+#view-modellimits table.acc th:nth-child(5) { width: 5.5%; }
+#view-modellimits table.acc th:nth-child(6) { width: 10%; }
+#view-modellimits table.acc th:nth-child(7) { width: 13.5%; }
+#view-modellimits table.acc th:nth-child(8) { width: 14%; }
+#view-modellimits table.acc th:nth-child(9) { width: 12%; }
+#view-modellimits table.acc th:nth-child(10) { width: 11%; }
+#view-modellimits table.acc td.c-acts,
+#view-modellimits table.acc td:last-child { width: auto; overflow: visible; white-space: nowrap; text-align: right; }
+
+/* 客户端接入说明列表左对齐修正（图3） */
+#acOut ul.hint {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  line-height: 1.7;
+  list-style-position: outside;
+}
+#acOut ul.hint li { margin: 4px 0; }
+
+/* 定时任务规整子卡片网格（图2） */
+.sched-cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+html[data-view="mobile"] .sched-cfg-grid { grid-template-columns: 1fr; }
+.sched-subcard {
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sched-subcard.wide { grid-column: 1 / -1; }
+.sched-subcard-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sched-subcard-hd .lb { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.sched-subcard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sched-subcard .fld { margin: 0; }
+.sched-subcard .switch { margin: 0; padding: 0; border: 0; }
 
 /* 6. 模型与档位（图7）列宽 + 可见/测单行对齐 */
 #view-models table.acc.md th:nth-child(2) { width: 24%; }
@@ -2282,7 +2403,7 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
       <button class="icon ghost" id="btnNav" title="导航" aria-label="打开导航" aria-expanded="false">
         <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
       </button>
-      <span class="agy-top-brand"><span class="agy-brand-dot" aria-hidden="true"></span><span>WorkBuddy2API</span></span>
+      <a class="agy-top-brand" href="https://github.com/ZOO98/workbuddy2api-panel" target="_blank" rel="noopener noreferrer" title="打开 GitHub 仓库"><span class="agy-brand-dot" aria-hidden="true"></span><span>WorkBuddy2API</span></a>
       <span class="sep">/</span>
       <h2 id="ttl">账号池</h2>
       <span class="meta" id="subMeta">-</span>
@@ -3050,7 +3171,6 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
               <button type="button" data-cat="pool">号池与风控</button>
               <button type="button" data-cat="upstream">上游与思考</button>
               <button type="button" data-cat="ops">日志与更新</button>
-              <button type="button" data-cat="all">全部</button>
             </span>
             <span class="tab-sep" aria-hidden="true"></span>
             <span class="vtabs" id="cfgRealmTabs">
@@ -3066,7 +3186,6 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
               <option value="pool">号池与风控</option>
               <option value="upstream">上游与思考</option>
               <option value="ops">日志与更新</option>
-              <option value="all">全部配置</option>
             </select>
             <select id="cfgRealmSel" aria-label="配置域">
               <option value="all" selected>全部域</option>
@@ -3075,7 +3194,6 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
             </select>
           </span>
         </div>
-        <div class="note vtabs-note">切换以分域查看 / 编辑国内版与国际版的独立配置（域名 base 等），共享配置始终显示。</div>
         <div class="box" data-cfg-cat="base">
           <header><h3>服务</h3><span class="grow"></span><span class="note" id="cfgPath"></span></header>
           <div class="pad">
@@ -3166,96 +3284,102 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
         </div>
 
         <div class="box" data-cfg-cat="sched">
-          <header><h3>定时任务</h3></header>
+          <header><h3>定时任务</h3><span class="grow"></span><span class="note">各定时任务按模块化卡片分组，改动后点底部「保存配置」生效</span></header>
           <div class="pad">
-            <div class="grid2">
-              <div>
-                <div class="switch"><span class="lb">自动签到</span>
-                  <input type="checkbox" name="checkin_enabled"></div>
-                <label class="fld"><span class="lb">签到时点（小时，逗号分隔）</span>
-                  <input name="checkin_hours" placeholder="9, 21"></label>
+            <div class="sched-cfg-grid">
+              <div class="sched-subcard">
+                <div class="sched-subcard-hd"><span class="lb">自动签到</span><input type="checkbox" name="checkin_enabled"></div>
+                <div class="grid2">
+                  <label class="fld"><span class="lb">签到时点（小时）</span>
+                    <input name="checkin_hours" placeholder="9, 21"></label>
+                  <label class="fld"><span class="lb">每轮补签卡上限</span>
+                    <input name="makeup_cards_per_round" type="number" min="0" placeholder="0"></label>
+                </div>
+                <span class="hint">逗号分隔时点；补签卡 0 = 不限（补到卡用光），保守可设 1。</span>
               </div>
-              <div>
-                <div class="switch"><span class="lb">Token 保活</span>
-                  <input type="checkbox" name="keepalive_enabled"></div>
-                <label class="fld"><span class="lb">保活时点（小时，逗号分隔）</span>
-                  <input name="keepalive_hours" placeholder="22"></label>
-                <label class="fld"><span class="lb">保活临期窗口（Go 时长）</span>
-                  <input name="keepalive_refresh_window" placeholder="168h">
-                  <span class="hint">仅刷新剩余有效期不超过该时长的凭证；已过期/无到期时间的账号始终刷新。留空 = 沿用现值</span></label>
+
+              <div class="sched-subcard">
+                <div class="sched-subcard-hd"><span class="lb">Token 保活</span><input type="checkbox" name="keepalive_enabled"></div>
+                <div class="grid2">
+                  <label class="fld"><span class="lb">保活时点（小时）</span>
+                    <input name="keepalive_hours" placeholder="22"></label>
+                  <label class="fld"><span class="lb">保活临期窗口</span>
+                    <input name="keepalive_refresh_window" placeholder="168h"></label>
+                </div>
+                <span class="hint">仅刷新剩余有效期不超过该 Go 时长的凭证；留空 = 沿用现值。</span>
               </div>
-            </div>
-            <div class="hr"></div>
-            <div class="grid2">
-              <div>
-                <div class="switch"><span class="lb">猫猫旅行</span>
-                  <input type="checkbox" name="travel_enabled"></div>
+
+              <div class="sched-subcard">
+                <div class="sched-subcard-hd"><span class="lb">猫猫旅行</span><input type="checkbox" name="travel_enabled"></div>
                 <label class="fld"><span class="lb">旅行时点（小时，逗号分隔）</span>
                   <input name="travel_hours" placeholder="9, 21">
                   <span class="hint">一趟派出 + 一趟领奖闭环</span></label>
               </div>
-              <div>
-                <div class="switch"><span class="lb">活跃上报</span>
-                  <input type="checkbox" name="activity_enabled"></div>
+
+              <div class="sched-subcard">
+                <div class="sched-subcard-hd"><span class="lb">活跃上报</span><input type="checkbox" name="activity_enabled"></div>
                 <label class="fld"><span class="lb">上报时点（小时，逗号分隔）</span>
                   <input name="activity_hours" placeholder="10">
                   <span class="hint">点亮连登 + 解锁领养前置</span></label>
-                <div class="switch"><span class="lb">国际版网页会话腿</span>
+                <div class="sched-subcard-row">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:500;color:var(--ink)">国际版网页会话腿</div>
+                    <div class="hint" style="margin:0">默认关：每日 30 积分靠上报即到账，网页会话非必需</div>
+                  </div>
                   <input type="checkbox" name="web_activity_enabled">
-                  <span class="hint">默认关：每日 30 积分靠上报即到账，网页会话非必需</span></div>
+                </div>
+              </div>
+
+              <div class="sched-subcard">
+                <div class="sched-subcard-hd"><span class="lb">成长任务队列</span><input type="checkbox" name="growth_enabled"></div>
+                <div class="grid2">
+                  <label class="fld"><span class="lb">执行时点（小时）</span>
+                    <input name="growth_hours" placeholder="11"></label>
+                  <label class="fld"><span class="lb">账号间并发（1–4）</span>
+                    <input name="growth_concurrency" type="number" min="1" max="4" placeholder="1"></label>
+                </div>
+                <span class="hint">同时控制新增国区账号和每日后台推进，建议设在零点后。</span>
+              </div>
+
+              <div class="sched-subcard">
+                <div class="sched-subcard-hd"><span class="lb">后台周期巡检</span></div>
+                <div class="grid2">
+                  <div>
+                    <div class="sched-subcard-row" style="margin-bottom:6px"><span style="font-size:12.5px;font-weight:500">后台刷新余额</span><input type="checkbox" name="balance_refresh_enabled"></div>
+                    <div class="grid2">
+                      <label class="fld"><span class="lb">间隔（分）</span><input name="balance_refresh_minutes" type="number" min="1" placeholder="5"></label>
+                      <label class="fld"><span class="lb">抖动（‰）</span><input name="balance_refresh_jitter_permill" type="number" min="0" max="500" placeholder="0"></label>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="sched-subcard-row" style="margin-bottom:6px"><span style="font-size:12.5px;font-weight:500">达标补领清扫</span><input type="checkbox" name="task_sweep_enabled"></div>
+                    <div class="grid2">
+                      <label class="fld"><span class="lb">间隔（分）</span><input name="task_sweep_minutes" type="number" min="1" placeholder="15"></label>
+                      <label class="fld"><span class="lb">抖动（‰）</span><input name="task_sweep_jitter_permill" type="number" min="0" max="500" placeholder="0"></label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sched-subcard wide">
+                <div class="sched-subcard-hd"><span class="lb">错峰摊开与范围策略</span></div>
+                <div class="grid2">
+                  <label class="fld"><span class="lb">账号摊开窗口（分钟）</span>
+                    <input name="account_spread_minutes" type="number" min="0" max="1440" placeholder="0">
+                    <span class="hint">0 = 同一秒打全池；&gt;0 时错开在窗口内执行（应小于相邻时点间隔）。</span></label>
+                  <label class="fld"><span class="lb">账号最小间隔（秒）</span>
+                    <input name="account_spread_min_gap_seconds" type="number" min="0" max="3600" placeholder="0">
+                    <span class="hint">0 = 仅随机；撞在同一时段时把后者推开。</span></label>
+                </div>
+                <div class="sched-subcard-row" style="padding-top:4px;border-top:1px dashed var(--line-soft)">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:600;color:var(--ink)">保号任务覆盖已禁用账号</div>
+                    <div class="hint" style="margin:2px 0 0">打开后已禁用账号仍执行保号任务（不参与选号）；临时让位建议直接用账号卡片的「挂机」状态。</div>
+                  </div>
+                  <input type="checkbox" name="include_disabled_in_tasks">
+                </div>
               </div>
             </div>
-            <div class="hr"></div>
-            <div class="grid2">
-              <div>
-                <div class="switch"><span class="lb">成长任务队列</span>
-                  <input type="checkbox" name="growth_enabled"></div>
-                <label class="fld"><span class="lb">执行时点（小时，逗号分隔）</span>
-                  <input name="growth_hours" placeholder="11">
-                  <span class="hint">开关同时控制新增国区账号和每日后台执行。每日到点推进未完成项，建议设在零点后。</span></label>
-                <label class="fld"><span class="lb">账号间并发</span>
-                  <input name="growth_concurrency" type="number" min="1" max="4" placeholder="1">
-                  <span class="hint">1-4；调高更快，上游风控暴露面更大</span></label>
-              </div>
-            </div>
-            <div class="hr"></div>
-            <div class="grid2">
-              <div class="switch"><span class="lb">后台刷新余额</span>
-                <input type="checkbox" name="balance_refresh_enabled"></div>
-              <label class="fld"><span class="lb">刷新间隔（分钟）</span>
-                <input name="balance_refresh_minutes" type="number" min="1" placeholder="5"></label>
-            </div>
-            <div class="hr"></div>
-            <div class="grid2">
-              <div class="switch"><span class="lb">补领清扫（达标未领自动补领）</span>
-                <input type="checkbox" name="task_sweep_enabled"></div>
-              <label class="fld"><span class="lb">清扫间隔（分钟）</span>
-                <input name="task_sweep_minutes" type="number" min="1" placeholder="15"></label>
-            </div>
-            <div class="hr"></div>
-            <div class="grid2">
-              <label class="fld"><span class="lb">账号摊开窗口（分钟）</span>
-                <input name="account_spread_minutes" type="number" min="0" max="1440" placeholder="0">
-                <span class="hint">0 = 关闭（同一秒打全池）。&gt;0 时签到 / 旅行 / 活跃上报 / 保活把账号错开在窗口内各自的时刻。手动触发不受影响。窗口应小于相邻时点间隔。</span></label>
-              <label class="fld"><span class="lb">账号最小间隔（秒）</span>
-                <input name="account_spread_min_gap_seconds" type="number" min="0" max="3600" placeholder="0">
-                <span class="hint">0 = 只做随机。两个账号撞在同一时段时把后者推开；账号数 × 该值接近窗口时末尾会挤在一起。</span></label>
-            </div>
-            <div class="grid3">
-              <label class="fld"><span class="lb">刷新抖动（‰）</span>
-                <input name="balance_refresh_jitter_permill" type="number" min="0" max="500" placeholder="0">
-                <span class="hint">0 = 关闭。余额刷新间隔按 ±该比例随机偏移：5 分钟 + 200 即实际 3–7 分钟。</span></label>
-              <label class="fld"><span class="lb">清扫抖动（‰）</span>
-                <input name="task_sweep_jitter_permill" type="number" min="0" max="500" placeholder="0">
-                <span class="hint">同上，作用于补领清扫间隔。上限 500（50%）。</span></label>
-              <label class="fld"><span class="lb">每轮补签卡上限</span>
-                <input name="makeup_cards_per_round" type="number" min="0" placeholder="0">
-                <span class="hint">0 = 不限（补到卡用光）。&gt;0 时每轮连登管家最多用这么多张，剩下的漏签下一轮继续——补签会改账号历史，保守部署可设 1。</span></label>
-            </div>
-            <div class="hr"></div>
-            <div class="switch"><span class="lb">保号任务覆盖已禁用账号</span>
-              <input type="checkbox" name="include_disabled_in_tasks"></div>
-            <div class="hint">禁用只关选号：打开后已禁用的账号仍会签到 / 活跃上报 / 保活 / 刷新余额（依旧不参与选号）。适合「一次只放开一个账号、用禁用做流量开关」的轮换养号用法，默认关闭。<br>若只想让<b>单个</b>账号临时退出选号但保留保号，直接用账号行的「<b>暂停选号</b>」按钮（账号级，无需打开本开关）。</div>
           </div>
         </div>
 
