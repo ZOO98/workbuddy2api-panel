@@ -4,6 +4,7 @@ const LS_KEY = 'wb2api.key', LS_THEME = 'wb2api.theme';
 /* 账号备注的本机键（模块级声明放顶部，避开 TDZ）。 */
 const LS_REMARKS = 'wb2api.remarks.v1';
 const LS_VIEW = 'wb2api.view';
+const LS_MOB_DENSITY = 'wb2api.mobDensity';
 (function initKeyFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search || '');
@@ -99,6 +100,33 @@ function detectWbPhone(rawW) {
     return ua || (coarse && !fine && (sw <= 600 || rawW <= 1080));
   } catch (e) { return false; }
 }
+const RI_COMPUTER_PATH = '<path d="M4 16H20V5H4V16ZM13 18V20H17V22H7V20H11V18H2.9918C2.44405 18 2 17.5511 2 16.9925V4.00748C2 3.45107 2.45531 3 2.9918 3H21.0082C21.556 3 22 3.44892 22 4.00748V16.9925C22 17.5489 21.5447 18 21.0082 18H13Z"/>';
+const RI_SMARTPHONE_PATH = '<path d="M7 4V20H17V4H7ZM6 2H18C18.5523 2 19 2.44772 19 3V21C19 21.5523 18.5523 22 18 22H6C5.44772 22 5 21.5523 5 21V3C5 2.44772 5.44772 2 6 2ZM12 17C12.5523 17 13 17.4477 13 18C13 18.5523 12.5523 19 12 19C11.4477 19 11 18.5523 11 18C11 17.4477 11.4477 17 12 17Z"/>';
+const RI_LITE_PATH = '<path d="M21 3C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H21ZM20 10H4V19H20V10ZM20 5H4V8H20V5Z"/>';
+const RI_FULL_PATH = '<path d="M22 20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V20ZM11 15H4V19H11V15ZM20 11H13V19H20V11ZM11 5H4V13H11V5ZM20 5H13V9H20V5Z"/>';
+
+function syncWbMobDensity() {
+  try {
+    const el = document.documentElement;
+    let saved = '';
+    try { saved = localStorage.getItem(LS_MOB_DENSITY) || ''; } catch (e) {}
+    const density = saved === 'full' ? 'full' : 'lite';
+    if (el && el.setAttribute) el.setAttribute('data-mob-density', density);
+    const btn = $('btnMobDensity');
+    if (btn) {
+      const ico = btn.querySelector('svg');
+      if (ico) ico.innerHTML = density === 'lite' ? RI_LITE_PATH : RI_FULL_PATH;
+      const lbl = $('lblMobDensity');
+      if (lbl) lbl.textContent = density === 'lite' ? '精简' : '完整';
+      btn.title = density === 'lite' ? '当前：手机精简版（点击切换完整版）' : '当前：手机完整版（点击切换精简版）';
+      btn.setAttribute('aria-pressed', String(density === 'lite'));
+    }
+    if (typeof usageData !== 'undefined' && usageData && typeof renderUsageChart === 'function') {
+      renderUsageChart(usageData.series || []);
+    }
+  } catch (e) {}
+}
+
 function syncWbViewMode() {
   try {
     const el = document.documentElement;
@@ -121,10 +149,22 @@ function syncWbViewMode() {
     }
     const btn = $('btnViewMode');
     if (btn) {
-      btn.textContent = next === 'mobile' ? '电脑版' : '手机版';
+      const ico = $('icoViewMode') || btn.querySelector('svg');
+      if (ico) ico.innerHTML = next === 'mobile' ? RI_COMPUTER_PATH : RI_SMARTPHONE_PATH;
       btn.title = next === 'mobile' ? '切换为电脑版布局' : '切换为手机版布局';
+      btn.setAttribute('aria-label', btn.title);
     }
+    syncWbMobDensity();
   } catch (e) {}
+}
+const btnMobDensity = $('btnMobDensity');
+if (btnMobDensity) {
+  btnMobDensity.onclick = () => {
+    const cur = (document.documentElement.getAttribute && document.documentElement.getAttribute('data-mob-density')) || 'lite';
+    const next = cur === 'lite' ? 'full' : 'lite';
+    try { localStorage.setItem(LS_MOB_DENSITY, next); } catch (e) {}
+    syncWbMobDensity();
+  };
 }
 const btnViewMode = $('btnViewMode');
 if (btnViewMode) {
@@ -603,6 +643,30 @@ function go(v) {
     startLiveTasks();
   }
   if (typeof installColResizers === 'function') installColResizers();
+
+/* ── 手机精简版可展开/收起操作栏绑定（账号操作 / 请求概览 / 筛选 / 错误操作 / 系统工具）── */
+function bindMobLiteToggle(btnId, targetIds, closedLabel, openLabel) {
+  const btn = $(btnId);
+  if (!btn) return;
+  btn.onclick = () => {
+    const isOpen = !btn.classList.contains('open');
+    btn.classList.toggle('open', isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+    btn.textContent = isOpen ? openLabel : closedLabel;
+    targetIds.forEach(tid => {
+      const el = $(tid);
+      if (el) el.classList.toggle('open', isOpen);
+    });
+  };
+}
+bindMobLiteToggle('btnAccOpsToggle', ['accOpsDrawer'], '展开操作 ▾', '收起操作 ▴');
+bindMobLiteToggle('btnMobEvStats', ['reqStats'], '概览 ▾', '概览 ▴');
+bindMobLiteToggle('btnMobEvFilter', ['eventsFilterBar', 'eventsActionsBar'], '筛选 ▾', '筛选 ▴');
+bindMobLiteToggle('btnMobErrTools', ['errOpsWrap'], '操作 ▾', '操作 ▴');
+bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
+if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
+  if (typeof loadEvents === 'function') loadEvents();
+};
 }
 document.querySelectorAll('.nav a').forEach(a => a.onclick = e => { if (!a.dataset.view) return; e.preventDefault(); go(a.dataset.view); history.replaceState(null, '', '#' + a.dataset.view); });
 document.querySelectorAll('#mobDock button').forEach(b => b.onclick = () => {
@@ -3880,6 +3944,7 @@ function renderUsageDim() {
   const d = usageData || {};
   const m = US_DIMS[usDim] || US_DIMS.account;
   const rows = usSortRows(d[m.key] || [], usSort);
+  if ($('usPaneDim')) $('usPaneDim').dataset.dim = usDim;
   $('usDimTabs').innerHTML = usTabsHtml(US_DIM_TABS, usDim, {
     account: (d.by_account || []).length,
     model: (d.by_model || []).length,
@@ -3914,6 +3979,7 @@ function usCreditHead(dim) {
 
 function renderCreditDim() {
   const d = usageData || {};
+  if ($('usPaneCredit')) $('usPaneCredit').dataset.cdim = usCreditDim;
   $('usCreditHead').innerHTML = usCreditHead(usCreditDim);
   const empty = '暂无积分扣除记录；升级前仅含 Token 的历史不会伪造积分。';
   if (usCreditDim === 'model') {
@@ -4147,7 +4213,16 @@ function renderUsageChart(series) {
     if (p.rate !== null) hasHit = true;
   }
 
-  const W = 1200, H = 200, PL = 58, PR = hasHit ? 34 : 14, PT = 18, PB = 30;
+  const isMobLite = typeof document !== 'undefined' && document.documentElement &&
+    document.documentElement.dataset &&
+    document.documentElement.dataset.view === 'mobile' &&
+    document.documentElement.dataset.mobDensity === 'lite';
+  const W = isMobLite ? 420 : 1200;
+  const H = isMobLite ? 132 : 200;
+  const PL = isMobLite ? 38 : 58;
+  const PR = hasHit ? (isMobLite ? 28 : 34) : (isMobLite ? 8 : 14);
+  const PT = isMobLite ? 14 : 18;
+  const PB = isMobLite ? 22 : 30;
   const iw = W - PL - PR, ih = H - PT - PB;
 
   const t0 = pts[0].t;
@@ -4157,9 +4232,9 @@ function renderUsageChart(series) {
   const max = Math.max(1, ...pts.map(p => p.tt));
   const peak = pts.reduce((a, b) => (b.tt > a.tt ? b : a), pts[0]);
   const avg = pts.reduce((s, p) => s + p.tt, 0) / pts.length;
-  $('usChartNote').textContent =
-    pts.length + ' 个点 · 峰值 ' + fmtTok(peak.tt) + ' @ ' + fmtTokTimeLabel(peak) +
-    ' · 均值 ' + fmtTok(avg);
+  $('usChartNote').textContent = isMobLite
+    ? ('峰值 ' + fmtTok(peak.tt) + ' · 均值 ' + fmtTok(avg))
+    : (pts.length + ' 个点 · 峰值 ' + fmtTok(peak.tt) + ' @ ' + fmtTokTimeLabel(peak) + ' · 均值 ' + fmtTok(avg));
 
   // 柱宽取「最小真实间隔」的 70%，并夹在合理区间内——窗口拉到 30 天时柱子会
   // 变细，但不会细到看不见。
@@ -4167,7 +4242,7 @@ function renderUsageChart(series) {
   for (let i = 1; i < pts.length; i++) minGap = Math.min(minGap, pts[i].t - pts[i - 1].t);
   if (!isFinite(minGap) || minGap <= 0) minGap = span;
   const slot = iw * (minGap / span);
-  const bw = Math.max(2, Math.min(30, slot * 0.7));
+  const bw = Math.max(2, Math.min(isMobLite ? 18 : 30, slot * 0.7));
 
   // 首尾各让出半个柱宽：否则第一个点和最后一个点的柱子会各有一半跑到绘图区外
   // （末点柱子贴着卡片右边缘被切掉），刻度仍用同一个 xOf，标签与柱子始终对齐。
@@ -4178,12 +4253,13 @@ function renderUsageChart(series) {
             'preserveAspectRatio="xMidYMid meet">';
 
   // y 轴网格 + 刻度
-  for (let i = 0; i <= 4; i++) {
-    const y = PT + ih - (ih * i / 4);
+  const ySteps = isMobLite ? 2 : 4;
+  for (let i = 0; i <= ySteps; i++) {
+    const y = PT + ih - (ih * i / ySteps);
     out += '<line class="gl" x1="' + PL + '" y1="' + y.toFixed(1) + '" x2="' + (W - PR) +
            '" y2="' + y.toFixed(1) + '"/>';
-    out += '<text class="tk" x="' + (PL - 6) + '" y="' + (y + 3.5).toFixed(1) +
-           '" text-anchor="end">' + fmtTok(max * i / 4) + '</text>';
+    out += '<text class="tk" x="' + (PL - (isMobLite ? 4 : 6)) + '" y="' + (y + 3).toFixed(1) +
+           '" text-anchor="end">' + fmtTok(max * i / ySteps) + '</text>';
   }
 
   // 均值参考线：一眼看出"这根是不是异常高"，比只给刻度省心。
@@ -4192,8 +4268,10 @@ function renderUsageChart(series) {
     const y = yOf(avg);
     out += '<line class="avg" x1="' + PL + '" y1="' + y.toFixed(1) + '" x2="' + (W - PR) +
            '" y2="' + y.toFixed(1) + '"/>';
-    out += '<text class="tk-avg" x="' + (PL + 5) + '" y="' + (y - 4).toFixed(1) +
-           '" text-anchor="start">均值 ' + fmtTok(avg) + '</text>';
+    if (!isMobLite) {
+      out += '<text class="tk-avg" x="' + (PL + 5) + '" y="' + (y - 4).toFixed(1) +
+             '" text-anchor="start">均值 ' + fmtTok(avg) + '</text>';
+    }
   }
 
   // 柱子
@@ -4238,7 +4316,7 @@ function renderUsageChart(series) {
 
   // x 轴刻度：按真实时间等距取 6 个位置，取该位置**最近的实际柱子**做标签，
   // 所以标签永远落在有数据的点上，不会指到空档里。
-  const TICKS = Math.min(6, pts.length);
+  const TICKS = Math.min(isMobLite ? 4 : 6, pts.length);
   const usedLabel = new Set();
   for (let k = 0; k < TICKS; k++) {
     const target = t0 + span * (TICKS === 1 ? 0.5 : k / (TICKS - 1));
@@ -4299,7 +4377,7 @@ function renderUsageChart(series) {
       out += '<path class="hitline" d="' + dPath + '"/>';
     }
     for (const hp of hitPts) {
-      out += '<circle class="hitdot" cx="' + hp.x.toFixed(1) + '" cy="' + hp.y.toFixed(1) + '" r="3">' +
+      out += '<circle class="hitdot" cx="' + hp.x.toFixed(1) + '" cy="' + hp.y.toFixed(1) + '" r="' + (isMobLite ? '2.4' : '3') + '">' +
              '<title>' + esc(hp.raw) + ' 缓存命中率 ' + hp.pct + '%</title></circle>';
     }
   }
@@ -8838,6 +8916,30 @@ function setUsageMainTab(tab) {
   if ($('usSortWrap')) $('usSortWrap').hidden = tab !== 'dim';
   syncUsageSubSelect();
   if (typeof installColResizers === 'function') installColResizers();
+
+/* ── 手机精简版可展开/收起操作栏绑定（账号操作 / 请求概览 / 筛选 / 错误操作 / 系统工具）── */
+function bindMobLiteToggle(btnId, targetIds, closedLabel, openLabel) {
+  const btn = $(btnId);
+  if (!btn) return;
+  btn.onclick = () => {
+    const isOpen = !btn.classList.contains('open');
+    btn.classList.toggle('open', isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+    btn.textContent = isOpen ? openLabel : closedLabel;
+    targetIds.forEach(tid => {
+      const el = $(tid);
+      if (el) el.classList.toggle('open', isOpen);
+    });
+  };
+}
+bindMobLiteToggle('btnAccOpsToggle', ['accOpsDrawer'], '展开操作 ▾', '收起操作 ▴');
+bindMobLiteToggle('btnMobEvStats', ['reqStats'], '概览 ▾', '概览 ▴');
+bindMobLiteToggle('btnMobEvFilter', ['eventsFilterBar', 'eventsActionsBar'], '筛选 ▾', '筛选 ▴');
+bindMobLiteToggle('btnMobErrTools', ['errOpsWrap'], '操作 ▾', '操作 ▴');
+bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
+if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
+  if (typeof loadEvents === 'function') loadEvents();
+};
 }
 if ($('usMainTabs')) $('usMainTabs').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-us]');
@@ -8893,6 +8995,30 @@ function setPkViewTab(tab) {
   if (tab === 'detail') {
     applyPkDetailFilter();
     installColResizers();
+
+/* ── 手机精简版可展开/收起操作栏绑定（账号操作 / 请求概览 / 筛选 / 错误操作 / 系统工具）── */
+function bindMobLiteToggle(btnId, targetIds, closedLabel, openLabel) {
+  const btn = $(btnId);
+  if (!btn) return;
+  btn.onclick = () => {
+    const isOpen = !btn.classList.contains('open');
+    btn.classList.toggle('open', isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+    btn.textContent = isOpen ? openLabel : closedLabel;
+    targetIds.forEach(tid => {
+      const el = $(tid);
+      if (el) el.classList.toggle('open', isOpen);
+    });
+  };
+}
+bindMobLiteToggle('btnAccOpsToggle', ['accOpsDrawer'], '展开操作 ▾', '收起操作 ▴');
+bindMobLiteToggle('btnMobEvStats', ['reqStats'], '概览 ▾', '概览 ▴');
+bindMobLiteToggle('btnMobEvFilter', ['eventsFilterBar', 'eventsActionsBar'], '筛选 ▾', '筛选 ▴');
+bindMobLiteToggle('btnMobErrTools', ['errOpsWrap'], '操作 ▾', '操作 ▴');
+bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
+if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
+  if (typeof loadEvents === 'function') loadEvents();
+};
   }
 }
 if ($('pkViewTabs')) $('pkViewTabs').addEventListener('click', ev => {
@@ -9137,3 +9263,27 @@ function installColResizers() {
   });
 }
 installColResizers();
+
+/* ── 手机精简版可展开/收起操作栏绑定（账号操作 / 请求概览 / 筛选 / 错误操作 / 系统工具）── */
+function bindMobLiteToggle(btnId, targetIds, closedLabel, openLabel) {
+  const btn = $(btnId);
+  if (!btn) return;
+  btn.onclick = () => {
+    const isOpen = !btn.classList.contains('open');
+    btn.classList.toggle('open', isOpen);
+    btn.setAttribute('aria-expanded', String(isOpen));
+    btn.textContent = isOpen ? openLabel : closedLabel;
+    targetIds.forEach(tid => {
+      const el = $(tid);
+      if (el) el.classList.toggle('open', isOpen);
+    });
+  };
+}
+bindMobLiteToggle('btnAccOpsToggle', ['accOpsDrawer'], '展开操作 ▾', '收起操作 ▴');
+bindMobLiteToggle('btnMobEvStats', ['reqStats'], '概览 ▾', '概览 ▴');
+bindMobLiteToggle('btnMobEvFilter', ['eventsFilterBar', 'eventsActionsBar'], '筛选 ▾', '筛选 ▴');
+bindMobLiteToggle('btnMobErrTools', ['errOpsWrap'], '操作 ▾', '操作 ▴');
+bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
+if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
+  if (typeof loadEvents === 'function') loadEvents();
+};

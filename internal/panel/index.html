@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-view="desktop">
+<html lang="zh-CN" data-theme="light" data-view="desktop" data-mob-density="lite">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2317,6 +2317,447 @@ html[data-view="mobile"] .keys-grid { grid-template-columns: 1fr; padding: 10px;
   align-items: center;
 }
 html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   WB 手机精简版（html[data-view="mobile"][data-mob-density="lite"]）+ Remix 图标
+   ══════════════════════════════════════════════════════════════════════════ */
+.ri-ico { width: 16px; height: 16px; display: inline-block; flex: none; vertical-align: middle; }
+#btnMobDensity {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+#btnMobDensity .ri-ico { width: 14px; height: 14px; }
+html[data-view="mobile"] #btnMobDensity { display: inline-flex; }
+html[data-view="mobile"][data-mob-density="lite"] #btnMobDensity {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+html[data-view="mobile"] .topbar {
+  padding: 8px 10px;
+  gap: 5px;
+}
+html[data-view="mobile"] .topbar h2 { font-size: 15px; flex: 1; min-width: 0; }
+html[data-view="mobile"] .topbar .icon { min-width: 30px; width: 30px; height: 30px; padding: 0; }
+
+/* 桌面端 & 完整版保持零影响：收纳包裹容器仅在手机精简版生效 */
+.acc-mob-row2, .acc-ops-drawer, .err-ops-wrap, .sys-ops-wrap { display: contents; }
+.mob-lite-only { display: none !important; }
+html[data-view="mobile"][data-mob-density="lite"] .mob-lite-only { display: inline-flex !important; align-items: center; gap: 3px; }
+
+/* ── 1. 手机精简版 · 账号页 ─────────────────────────────────────────────── */
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-runtime,
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .exp-box {
+  display: none !important;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-pool,
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-credits {
+  grid-column: span 1;
+  padding: 9px 10px;
+  border-radius: 10px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-sub,
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts #sCreditsExpBadge,
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .rcard .rexp,
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .rcard .rmeta {
+  display: none !important;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-lb { font-size: 11px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-main { margin: 4px 0 6px; gap: 4px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-num { font-size: 19px; line-height: 1.1; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-unit { font-size: 10.5px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hero-pills {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hpill {
+  padding: 3px 5px;
+  font-size: 10.5px;
+  gap: 3px;
+  border-radius: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hpill .dot { width: 5px; height: 5px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .hpill b { font-size: 11px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .realm-credit-grid {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .rcard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .rcard-top { margin: 0; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .rbadge { font-size: 10px; padding: 1px 5px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-accounts .rval { font-size: 12px; font-weight: 650; }
+
+/* 账号池 Header 两行 + 可展开操作抽屉 */
+html[data-view="mobile"][data-mob-density="lite"] #accPoolBox > header {
+  padding: 9px 10px;
+  gap: 7px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #accPoolBox > header > .grow,
+html[data-view="mobile"][data-mob-density="lite"] #accPoolBox > header > #accNote {
+  display: none !important;
+}
+html[data-view="mobile"][data-mob-density="lite"] #accPoolBox > header > h3 { font-size: 13.5px; }
+html[data-view="mobile"][data-mob-density="lite"] #accRealmTabs { margin-left: auto; }
+html[data-view="mobile"][data-mob-density="lite"] #accRealmTabs button { padding: 3px 8px; font-size: 11.5px; }
+html[data-view="mobile"][data-mob-density="lite"] .acc-mob-row2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+html[data-view="mobile"][data-mob-density="lite"] .acc-mob-row2 select {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  font-size: 12px;
+  padding: 0 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #btnAccOpsToggle {
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+html[data-view="mobile"][data-mob-density="lite"] #btnAccOpsToggle.open {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+html[data-view="mobile"][data-mob-density="lite"] .acc-ops-drawer {
+  display: none;
+  width: 100%;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] .acc-ops-drawer.open {
+  display: grid;
+}
+html[data-view="mobile"][data-mob-density="lite"] .acc-ops-drawer button.xs {
+  width: 100%;
+  height: 28px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-view="mobile"][data-mob-density="lite"] #accGroupActions:not([hidden]) {
+  display: contents;
+}
+
+/* ── 2. 手机精简版 · 用量页 ─────────────────────────────────────────────── */
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .box > header {
+  padding: 9px 10px;
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usNote,
+html[data-view="mobile"][data-mob-density="lite"] #usDimNote,
+html[data-view="mobile"][data-mob-density="lite"] #usCreditNote {
+  display: none !important;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .kpis.k8,
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .kpis.k5 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px;
+  padding: 8px 10px !important;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .kpi {
+  padding: 7px 9px;
+  border-radius: 8px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .kpi .k { font-size: 10.5px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .kpi .v { font-size: 15px; margin-top: 2px; line-height: 1.15; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .kpi .s { font-size: 10px; margin-top: 2px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .kpi .kbar { margin-top: 4px; height: 3px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .box > .pad { padding: 8px 10px 10px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .uschart-hd {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .uschart-hd .lb { font-size: 12px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .uschart-hd .note { font-size: 10.5px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage .uschart-hd .legend { font-size: 10px; gap: 6px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage #usChart svg { max-height: 138px; width: 100%; display: block; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage #usChart svg .tk { font-size: 9px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-usage #usChart svg .tk-peak { font-size: 9.5px; }
+html[data-view="mobile"][data-mob-density="lite"] #usSortWrap {
+  font-size: 0;
+  gap: 0;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usSortWrap select {
+  font-size: 11.5px;
+  height: 28px;
+  padding: 0 20px 0 7px;
+  max-width: 96px;
+}
+
+/* 用量明细表格：手机宽度直出核心列，免横向拉动，账号过长省略 */
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox .tbl-wrap { overflow-x: hidden; }
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox table.acc {
+  display: table;
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 11.5px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox table.acc th,
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox table.acc td {
+  padding: 7px 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox table.acc .mark,
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox table.acc .us-mix,
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox table.acc td .note,
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox table.acc td .rm-ghost {
+  display: none !important;
+}
+/* 按账号(11列): 留 2(账号) 4(请求) 7(命中率) 9(合计) */
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(3),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc td:nth-child(3),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc td:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc td:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(8),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc td:nth-child(8),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(10),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc td:nth-child(10),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(11),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc td:nth-child(11) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(2) { width: 35%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(4) { width: 17%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(7) { width: 22%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim[data-dim="account"] table.acc th:nth-child(9) { width: 26%; }
+/* 按模型/按域(8列): 留 2(名称) 3(请求) 6(命中率) 8(合计) */
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc th:nth-child(4),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc td:nth-child(4),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc th:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc td:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc th:nth-child(7),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc td:nth-child(7) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc th:nth-child(2) { width: 38%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc th:nth-child(3) { width: 16%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc th:nth-child(6) { width: 21%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneDim:not([data-dim="account"]) table.acc th:nth-child(8) { width: 25%; }
+/* 按小时(8列): 留 2(时段) 3(请求) 6(合计) 7(积分) */
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc th:nth-child(4),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc td:nth-child(4),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc th:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc td:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc th:nth-child(8),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc td:nth-child(8) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc th:nth-child(2) { width: 30%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc th:nth-child(3) { width: 18%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc th:nth-child(6) { width: 28%; }
+html[data-view="mobile"][data-mob-density="lite"] #usPaneHours table.acc th:nth-child(7) { width: 24%; }
+/* 扣除历史(按账号7列/按模型8列): 留 2(名称) + 倒数5(请求)/倒数4(扣除积分)/倒数1(命中率) */
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="account"] table.acc th:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="account"] table.acc td:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="account"] table.acc th:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="account"] table.acc td:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="model"] table.acc th:nth-child(3),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="model"] table.acc td:nth-child(3),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="model"] table.acc th:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="model"] table.acc td:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="model"] table.acc th:nth-child(7),
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit[data-cdim="model"] table.acc td:nth-child(7) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #usPaneCredit table.acc th:nth-child(2) { width: 38%; }
+
+/* ── 3. 手机精简版 · 运行日志（请求事件 / 错误汇总 / 系统日志）──────────────── */
+html[data-view="mobile"][data-mob-density="lite"] #view-logs .log-tabs-bar { margin-bottom: 10px; }
+html[data-view="mobile"][data-mob-density="lite"] #view-logs #logTabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+html[data-view="mobile"][data-mob-density="lite"] #view-logs #logTabs button { justify-content: center; padding: 5px 4px; font-size: 12px; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-header {
+  padding: 9px 10px;
+  gap: 6px;
+  align-items: center;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-title-wrap .subtext,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents #reqNote {
+  display: none !important;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-title-wrap h3 { font-size: 13.5px; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-actions {
+  display: none;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  justify-content: flex-end;
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-actions.open { display: flex; }
+/* 顶部总览框 #reqStats 默认收起，点击概览展开 */
+html[data-view="mobile"][data-mob-density="lite"] #reqStats {
+  display: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+html[data-view="mobile"][data-mob-density="lite"] #reqStats.open { display: grid; }
+html[data-view="mobile"][data-mob-density="lite"] #reqStats .st,
+html[data-view="mobile"][data-mob-density="lite"] #reqStats .stat { padding: 7px 8px; }
+html[data-view="mobile"][data-mob-density="lite"] #reqStats .st .v,
+html[data-view="mobile"][data-mob-density="lite"] #reqStats .stat .v { font-size: 14px; }
+html[data-view="mobile"][data-mob-density="lite"] #reqStats .st .k,
+html[data-view="mobile"][data-mob-density="lite"] #reqStats .stat .k { font-size: 10px; margin-bottom: 2px; }
+/* 筛选与搜索默认收起，展开为规整紧凑表单 */
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar {
+  display: none;
+  padding: 8px 10px;
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar.open {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar .ev-search,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar #reqRange {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar .grow { display: none; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-group label { font-size: 11px; flex: none; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-group select { flex: 1; min-width: 0; height: 28px; font-size: 11.5px; padding: 0 6px; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar .ev-search { height: 30px; font-size: 12px; }
+/* 请求事件表手机宽度 4 列直出（时间 / 模型 / 结果 / Token） */
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .event-tbl-wrap { overflow-x: hidden; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table {
+  display: table;
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 11px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table th,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table td {
+  padding: 6px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table th:not(:nth-child(1)):not(:nth-child(3)):not(:nth-child(5)):not(:nth-child(9)),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table td:not(:nth-child(1)):not(:nth-child(3)):not(:nth-child(5)):not(:nth-child(9)) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table th:nth-child(1) { width: 19%; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table th:nth-child(3) { width: 37%; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table th:nth-child(5) { width: 20%; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table th:nth-child(9) { width: 24%; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table .time-cell .ml-sub,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table .model-cell .ml-sub,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table .token-cell .ml-sub,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table .realm-tag { display: none; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents table.event-table .tag-badge { padding: 1px 5px; font-size: 10px; }
+
+/* 错误汇总精简收纳 + 4列直出（账号 / 类型 / 次数 / 最近） */
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors .box > header { padding: 9px 10px; gap: 6px; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors .box > header h3 .hint,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors #errNote { display: none !important; }
+html[data-view="mobile"][data-mob-density="lite"] .err-ops-wrap {
+  display: none;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] .err-ops-wrap.open { display: flex; flex-wrap: wrap; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors .tbl-wrap { overflow-x: hidden; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc {
+  display: table;
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 11.5px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th,
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc td {
+  padding: 7px 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(3),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc td:nth-child(3),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(4),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc td:nth-child(4),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(7),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc td:nth-child(7),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(8),
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc td:nth-child(8) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(1) { width: 32%; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(2) { width: 28%; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(5) { width: 16%; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneErrors table.acc th:nth-child(6) { width: 24%; }
+
+/* 系统日志精简收纳 */
+html[data-view="mobile"][data-mob-density="lite"] #logPaneSys .box > header { padding: 9px 10px; gap: 6px; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneSys #logNote,
+html[data-view="mobile"][data-mob-density="lite"] #creditHistDetails h3 .hint { display: none !important; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneSys #logChips { order: 3; width: 100%; gap: 4px; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneSys #logChips .chip { flex: 1; text-align: center; padding: 4px 6px; font-size: 11.5px; }
+html[data-view="mobile"][data-mob-density="lite"] .sys-ops-wrap {
+  display: none;
+  order: 4;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  gap: 6px;
+  align-items: center;
+}
+html[data-view="mobile"][data-mob-density="lite"] .sys-ops-wrap.open { display: flex; flex-wrap: wrap; }
+html[data-view="mobile"][data-mob-density="lite"] .sys-ops-wrap select { height: 28px; font-size: 11.5px; padding: 0 8px; }
+html[data-view="mobile"][data-mob-density="lite"] #logBox {
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.55;
+  max-height: 56vh;
+}
+.mob-lite-toggle.open {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#f1f5f9">
@@ -2408,7 +2849,13 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
       <h2 id="ttl">账号池</h2>
       <span class="meta" id="subMeta">-</span>
       <div class="grow"></div>
-      <button class="ghost view-toggle-btn" id="btnViewMode" type="button" title="切换手机版 / 电脑版">手机版</button>
+      <button class="ghost" id="btnMobDensity" type="button" title="切换手机精简版 / 完整版" aria-label="切换手机精简版或完整版">
+        <svg class="ri-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H21ZM20 10H4V19H20V10ZM20 5H4V8H20V5Z"/></svg>
+        <span id="lblMobDensity">精简</span>
+      </button>
+      <button class="icon ghost view-toggle-btn" id="btnViewMode" type="button" title="切换手机版 / 电脑版" aria-label="切换手机版或电脑版">
+        <svg class="ri-ico" id="icoViewMode" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4V20H17V4H7ZM6 2H18C18.5523 2 19 2.44772 19 3V21C19 21.5523 18.5523 22 18 22H6C5.44772 22 5 21.5523 5 21V3C5 2.44772 5.44772 2 6 2ZM12 17C12.5523 17 13 17.4477 13 18C13 18.5523 12.5523 19 12 19C11.4477 19 11 18.5523 11 18C11 17.4477 11.4477 17 12 17Z"/></svg>
+      </button>
       <button class="icon ghost" id="btnTheme" title="切换明暗（浅色 / 深色）" aria-label="切换主题">
         <svg id="icoTheme" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/></svg>
       </button>
@@ -2525,7 +2972,7 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
         </details>
       </details>
 
-      <div class="box">
+      <div class="box" id="accPoolBox">
         <header>
           <h3>账号池</h3>
           <span class="vtabs" id="accRealmTabs">
@@ -2535,24 +2982,29 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
           </span>
           <span class="grow"></span>
           <span class="note" id="accNote"></span>
-          <!-- 分组筛选（issue #159）：账号的分组标签是服务端字段，这里只做筛选；
-               组内批量按钮平时隐藏，选了某一组才出现——避免「以为在操作整池」。 -->
-          <select id="accGroupFilter" class="xs" aria-label="按分组筛选"><option value="">全部分组</option></select>
-          <!-- 鉴权状态筛选（issue #338）：取值是服务端 auth_state 枚举，与 /healthz 的
-               reauth_required 同一判据——「6 个待重登」得能一键筛出是哪 6 个。 -->
-          <select id="accStateFilter" class="xs" aria-label="按鉴权状态筛选"><option value="">全部状态</option></select>
-          <span id="accGroupActions" hidden>
-            <button class="xs" type="button" data-gact="checkin">组内签到</button>
-            <button class="xs" type="button" data-gact="pause">组内暂停选号</button>
-            <button class="xs" type="button" data-gact="resume">组内恢复选号</button>
-          </span>
-          <button class="xs" id="btnRemarks" title="批量编辑账号备注与分组（都存服务端 state.json，跨浏览器保留）">备注 / 分组</button>
-          <button class="xs" id="btnAccExport" title="导出全部账号凭证（JSON，含 token，可直接导入另一个实例；不含暂停/禁用/分组这类运行态）">导出账号</button>
-          <button class="xs" id="btnAccStateCsv" title="导出当前筛选视图的账号状态清单（CSV，不含任何 token；派活/对账/发群里用）">导出状态清单</button>
-          <button class="xs" id="btnCheckinAll">全部签到</button>
-          <button class="xs" id="btnTravelAll">旅行巡检</button>
-          <button class="xs" id="btnActivityAll">活跃上报</button>
-          <button class="xs" id="btnKeepaliveAll">全部保活</button>
+          <div class="acc-mob-row2">
+            <!-- 分组筛选（issue #159）：账号的分组标签是服务端字段，这里只做筛选；
+                 组内批量按钮平时隐藏，选了某一组才出现——避免「以为在操作整池」。 -->
+            <select id="accGroupFilter" class="xs" aria-label="按分组筛选"><option value="">全部分组</option></select>
+            <!-- 鉴权状态筛选（issue #338）：取值是服务端 auth_state 枚举，与 /healthz 的
+                 reauth_required 同一判据——「6 个待重登」得能一键筛出是哪 6 个。 -->
+            <select id="accStateFilter" class="xs" aria-label="按鉴权状态筛选"><option value="">全部状态</option></select>
+            <button class="xs ghost mob-lite-only mob-lite-toggle" id="btnAccOpsToggle" type="button" aria-expanded="false">展开操作 ▾</button>
+          </div>
+          <div class="acc-ops-drawer" id="accOpsDrawer">
+            <span id="accGroupActions" hidden>
+              <button class="xs" type="button" data-gact="checkin">组内签到</button>
+              <button class="xs" type="button" data-gact="pause">组内暂停选号</button>
+              <button class="xs" type="button" data-gact="resume">组内恢复选号</button>
+            </span>
+            <button class="xs" id="btnRemarks" title="批量编辑账号备注与分组（都存服务端 state.json，跨浏览器保留）">备注 / 分组</button>
+            <button class="xs" id="btnAccExport" title="导出全部账号凭证（JSON，含 token，可直接导入另一个实例；不含暂停/禁用/分组这类运行态）">导出账号</button>
+            <button class="xs" id="btnAccStateCsv" title="导出当前筛选视图的账号状态清单（CSV，不含任何 token；派活/对账/发群里用）">导出状态清单</button>
+            <button class="xs" id="btnCheckinAll">全部签到</button>
+            <button class="xs" id="btnTravelAll">旅行巡检</button>
+            <button class="xs" id="btnActivityAll">活跃上报</button>
+            <button class="xs" id="btnKeepaliveAll">全部保活</button>
+          </div>
         </header>
         <div class="acc-cards" id="accCards"></div>
         <div class="tbl-wrap acc-legacy-wrap">
@@ -2942,7 +3394,7 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
           </label>
         </header>
 
-        <div id="usPaneDim">
+        <div id="usPaneDim" data-dim="account">
           <div class="tbl-wrap">
             <table class="acc zebra">
               <thead id="usDimHead"></thead>
@@ -2964,7 +3416,7 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
           </div>
         </div>
 
-        <div id="usPaneCredit" hidden>
+        <div id="usPaneCredit" data-cdim="account" hidden>
           <div class="kpis k5" id="usCreditStats" style="padding:12px 14px 4px"></div>
           <div class="tbl-wrap">
             <table class="acc zebra">
@@ -3659,7 +4111,10 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
             </div>
             <span class="grow"></span>
             <span class="note" id="reqNote">—</span>
-            <div class="events-actions">
+            <button class="xs ghost mob-lite-only mob-lite-toggle" id="btnMobEvStats" type="button" aria-expanded="false">概览 ▾</button>
+            <button class="xs ghost mob-lite-only mob-lite-toggle" id="btnMobEvFilter" type="button" aria-expanded="false">筛选 ▾</button>
+            <button class="xs primary mob-lite-only" id="btnMobEvRefresh" type="button">刷新</button>
+            <div class="events-actions" id="eventsActionsBar">
               <button class="xs ghost danger" id="btnEventClearLogs" type="button" title="删掉归档目录里的全部请求事件文件（不可恢复）">清空归档</button>
               <button class="xs" id="btnReqCsv" type="button" title="把当前筛选后的列表导出为 CSV（含已加载的全部行）">下载 CSV</button>
               <button class="xs" id="btnEventExport" type="button">导出 JSON</button>
@@ -3668,7 +4123,7 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
 
           <div class="stats auto" id="reqStats"></div>
 
-          <div class="events-filter-bar">
+          <div class="events-filter-bar" id="eventsFilterBar">
             <input id="reqQ" class="xs ev-search" type="search" placeholder="搜索 IP / UA / 模型 / 账号 / 请求 ID" aria-label="搜索请求事件">
             <div class="events-filter-group">
               <label for="eventFilterModel">模型</label>
@@ -3739,9 +4194,12 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
           <header>
             <h3>错误汇总 <span class="hint">按账号 × 类型聚合，最该看的排最前</span></h3>
             <span class="grow"></span>
+            <button class="xs ghost mob-lite-only mob-lite-toggle" id="btnMobErrTools" type="button" aria-expanded="false">操作 ▾</button>
             <!-- 「已读」只记在本机（issue #288），不清日志环：清空会把还没处理的真故障一起删掉。 -->
-            <button class="xs" id="btnErrRead" title="把当前表里的行记成已读（之后新出现的仍然正常显示）">标为已读</button>
-            <button class="xs" id="btnErrHideRead">隐藏已读：关</button>
+            <div class="err-ops-wrap" id="errOpsWrap">
+              <button class="xs" id="btnErrRead" title="把当前表里的行记成已读（之后新出现的仍然正常显示）">标为已读</button>
+              <button class="xs" id="btnErrHideRead">隐藏已读：关</button>
+            </div>
             <span class="note" id="errNote">—</span>
           </header>
           <div class="tbl-wrap req-wrap">
@@ -3761,6 +4219,7 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
           <header>
             <h3>系统日志</h3>
             <span class="grow"></span>
+            <button class="xs ghost mob-lite-only mob-lite-toggle" id="btnMobSysTools" type="button" aria-expanded="false">工具 ▾</button>
             <span class="chips" id="logChips">
               <button class="xs chip on" data-ch="all">全部</button>
               <button class="xs chip" data-ch="task">任务</button>
@@ -3768,13 +4227,15 @@ html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
               <button class="xs chip" data-ch="sys">系统</button>
             </span>
             <span class="note" id="logNote">每频道最近 500 行；已按天落盘，重启后自动回填，可按区间导出</span>
-            <select id="logExportDays" aria-label="导出区间">
-              <option value="1">今天</option>
-              <option value="3" selected>最近 3 天</option>
-              <option value="7">最近 7 天</option>
-            </select>
-            <button class="xs" id="btnLogExport">导出 ZIP</button>
-            <button class="xs" id="btnLogPin">自动滚动：开</button>
+            <div class="sys-ops-wrap" id="sysOpsWrap">
+              <select id="logExportDays" aria-label="导出区间">
+                <option value="1">今天</option>
+                <option value="3" selected>最近 3 天</option>
+                <option value="7">最近 7 天</option>
+              </select>
+              <button class="xs" id="btnLogExport">导出 ZIP</button>
+              <button class="xs" id="btnLogPin">自动滚动：开</button>
+            </div>
           </header>
           <pre id="logBox"></pre>
         </div>

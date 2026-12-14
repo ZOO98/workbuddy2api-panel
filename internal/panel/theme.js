@@ -21,9 +21,14 @@
     var ua = /Android|iPhone|iPod|Mobile|HarmonyOS|MicroMessenger/i.test((navigator && navigator.userAgent) || '');
     var isPhone = ua || (coarse && !fine && (sw <= 600 || rawW <= 1080));
     var vMode = '';
-    try { vMode = localStorage.getItem('wb2api.view') || ''; } catch (e2) {}
+    var dMode = '';
+    try {
+      vMode = localStorage.getItem('wb2api.view') || '';
+      dMode = localStorage.getItem('wb2api.mobDensity') || '';
+    } catch (e2) {}
     var view = vMode === 'mobile' ? 'mobile' : vMode === 'desktop' ? 'desktop' : ((rawW <= 768 || isPhone) ? 'mobile' : 'desktop');
     el.setAttribute('data-view', view);
+    el.setAttribute('data-mob-density', dMode === 'full' ? 'full' : 'lite');
     if (view === 'mobile' && rawW > 768 && isPhone) {
       var targetW = sw >= 320 && sw <= 480 ? sw : 390;
       var z = Math.min(2.65, Math.max(1.35, Math.round((rawW / targetW) * 1000) / 1000));
