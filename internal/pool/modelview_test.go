@@ -178,20 +178,12 @@ func TestModelLockViewRealmIsolation(t *testing.T) {
 	setModelCooldown(p, "g1", "glm-5.3", time.Now().Add(time.Hour), "6004 global", false)
 
 	rows := p.ModelLockView()
-	if len(rows) != 2 {
-		t.Fatalf("同名模型在两个域应各出一行，得到 %+v", rows)
+	if len(rows) != 1 {
+		t.Fatalf("global 锁行应被过滤、仅剩 cn 一行，得到 %+v", rows)
 	}
-	byRealm := map[string]ModelLockRow{}
-	for _, r := range rows {
-		byRealm[r.Realm] = r
-	}
-	cn, ok := byRealm["cn"]
-	if !ok || cn.Total != 2 || cn.Locked != 1 || cn.Reason != "6004 cn" {
-		t.Errorf("cn 行 = %+v want total 2 locked 1 reason \"6004 cn\"", cn)
-	}
-	g, ok := byRealm["global"]
-	if !ok || g.Total != 2 || g.Locked != 1 || g.Reason != "6004 global" {
-		t.Errorf("global 行 = %+v want total 2 locked 1 reason \"6004 global\"", g)
+	cn := rows[0]
+	if cn.Realm != "cn" || cn.Total != 2 || cn.Locked != 1 || cn.Reason != "6004 cn" {
+		t.Errorf("cn 行 = %+v want realm cn total 2 locked 1 reason \"6004 cn\"", cn)
 	}
 }
 

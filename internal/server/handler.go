@@ -408,6 +408,20 @@ func NewHandler(cfg Config) *Handler {
 	h.mux.HandleFunc("GET /healthz/proxy", h.healthzProxy)
 	if cfg.Panel != nil {
 		h.mux.Handle("/panel/", cfg.Panel) // /panel → /panel/ 由 ServeMux 自动重定向
+		h.mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
+			target := "/panel/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusFound)
+		})
+		h.mux.HandleFunc("/admin/", func(w http.ResponseWriter, r *http.Request) {
+			target := "/panel/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusFound)
+		})
 	}
 	if cfg.AdminEnabled {
 		h.mux.HandleFunc("POST /admin/tasks/{name}/run",

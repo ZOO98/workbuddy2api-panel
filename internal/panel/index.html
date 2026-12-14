@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light" data-view="desktop">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 禁收录（与 setSecurityHeaders 的 X-Robots-Tag 同一条意图）：响应头挡抓取，
      这条挡的是被缓存/另存后的页面快照。 -->
 <meta name="robots" content="noindex, nofollow">
@@ -1220,7 +1220,407 @@ details.box > summary.box-sum .note { color: var(--ink-3); font-size: 12px; }
 .exp-batches { display: flex; flex-wrap: wrap; gap: 3px 16px; margin-top: 3px;
   font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   AGY风格UI 统一视觉与布局层（v1.1：冰蓝灰画布 / 悬浮 Dock / 非胶囊标签 /
+   温润中间对比度 / 分段滑块 / html[data-view="mobile"] 移动适配）
+   ═══════════════════════════════════════════════════════════════════════════ */
+[data-theme="light"] {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --raise: #ffffff;
+  --line: rgba(15, 23, 42, .09);
+  --line-soft: rgba(15, 23, 42, .06);
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --ink-3: #64748b;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(37, 99, 235, .095);
+  --ok: #059669;
+  --ok-soft: #effaf5;
+  --warn: #d97706;
+  --warn-soft: #fdf9ee;
+  --bad: #dc2626;
+  --bad-soft: #fef2f2;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 14px rgba(15, 23, 42, .035);
+  --radius: 14px;
+}
+[data-theme="dark"] {
+  --bg: #0b1222;
+  --surface: #111827;
+  --surface-2: #172033;
+  --raise: #1e293b;
+  --line: rgba(148, 163, 184, .16);
+  --line-soft: rgba(148, 163, 184, .09);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .35), 0 8px 24px -10px rgba(0, 0, 0, .55);
+  --radius: 14px;
+}
+[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse 85% 420px at 50% -90px, rgba(37, 99, 235, .085), transparent 72%),
+    radial-gradient(ellipse 55% 320px at 90% 10%, rgba(124, 58, 237, .05), transparent 70%),
+    var(--bg);
+}
+[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse 85% 420px at 50% -90px, rgba(59, 130, 246, .14), transparent 72%),
+    var(--bg);
+}
+
+/* 按钮与卡片 AGY 立体质感 */
+.hero-card, .box, .stats {
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+[data-theme="light"] .hero-card:hover {
+  border-color: rgba(37, 99, 235, .24);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, .06), 0 10px 22px rgba(37, 99, 235, .07);
+}
+button.primary {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #1d4ed8;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(29, 78, 216, .2), 0 3px 8px rgba(37, 99, 235, .18);
+}
+button.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+  border-color: #1e40af;
+  filter: none;
+}
+[data-theme="light"] button.ghost {
+  background: #fff;
+  border-color: rgba(15, 23, 42, .12);
+  color: var(--ink-2);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+}
+[data-theme="light"] button.ghost:hover:not(:disabled) {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, .3);
+}
+.view-toggle-btn {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+/* 拒绝胶囊标签：微圆角矩形 + 温润适中对比度（AGY风格UI v1.1） */
+.tag, .rbadge, .realm-tag, .hero-pct, .chips .chip, .topbar .meta, .version-update, .brand .sub {
+  border-radius: 4px;
+  font-weight: 550;
+}
+.rbadge, .realm-tag { border-radius: 3px; }
+[data-theme="light"] .tag.ok { background: #effaf5; color: #2e7a62; border: 1px solid #a3dec8; }
+[data-theme="light"] .tag.warn { background: #fdf9ee; color: #a1662f; border: 1px solid #eab964; }
+[data-theme="light"] .tag.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #f5bcbc; }
+[data-theme="light"] .tag.mute { background: #f5f5f6; color: #676770; border: 1px solid #dcdce0; }
+[data-theme="light"] .rbadge.cn { background: #eef4ff; color: #365fb0; border: 1px solid #c5d7fb; }
+[data-theme="light"] .rbadge.global,
+[data-theme="light"] .realm-tag { background: #eef9fb; color: #197489; border: 1px solid #b5e1ea; }
+[data-theme="light"] .hero-pct { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+[data-theme="light"] .hero-pct.ok { background: #effaf5; color: #2e7a62; border-color: #a3dec8; }
+[data-theme="light"] .hero-pct.warn { background: #fdf9ee; color: #a1662f; border-color: #eab964; }
+[data-theme="light"] .hero-pct.bad { background: #fef2f2; color: #b91c1c; border-color: #f5bcbc; }
+
+/* 去掉表格左侧彩条装饰（AGY风格UI 原则） */
+.acc .mark { display: none; }
+
+/* 浅底分段滑块风格（对齐小程序 segmented-control） */
+.vtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f3f7f5;
+  border: 1px solid #d4e2db;
+}
+[data-theme="dark"] .vtabs {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(148, 163, 184, .18);
+}
+.vtabs button {
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5d7269;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background .16s ease, color .16s ease;
+}
+[data-theme="dark"] .vtabs button { color: var(--ink-2); }
+.vtabs button:hover:not(.on) { background: rgba(20, 59, 50, .06); color: var(--ink); border-color: transparent; }
+.vtabs button.on {
+  background: #143b32;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(20, 59, 50, .18);
+}
+[data-theme="dark"] .vtabs button.on { background: #2563eb; color: #fff; }
+.vtabs button.on .cnt { color: rgba(255, 255, 255, .82); }
+
+/* 顶栏品牌标识 */
+.agy-top-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.agy-brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2.5px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
+  flex-shrink: 0;
+}
+
+/* 桌面端：居中舞台 + 底部居中毛玻璃悬浮 Dock（AGY 同款） */
+html[data-view="desktop"] .shell { display: block; min-height: 100vh; }
+html[data-view="desktop"] .main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 28px 108px;
+  background: none;
+}
+html[data-view="desktop"] .topbar {
+  position: static;
+  padding: 2px 0 14px;
+  margin-bottom: 16px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--line);
+}
+html[data-view="desktop"] .view { padding: 0; }
+html[data-view="desktop"] #btnNav,
+html[data-view="desktop"] .nav-scrim,
+html[data-view="desktop"] .mob-dock { display: none !important; }
+html[data-view="desktop"] .savebar { bottom: 82px; }
+html[data-view="desktop"] #toasts { bottom: 86px; }
+
+html[data-view="desktop"] .nav {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  top: auto;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(15, 23, 42, .1);
+  background: rgba(255, 255, 255, .9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, .12), 0 1px 3px rgba(15, 23, 42, .06);
+  z-index: 60;
+}
+[data-theme="dark"] html[data-view="desktop"] .nav,
+html[data-theme="dark"][data-view="desktop"] .nav {
+  background: rgba(17, 24, 39, .88);
+  border-color: rgba(148, 163, 184, .18);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+html[data-view="desktop"] .nav .brand { display: none; }
+html[data-view="desktop"] .nav ul {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  overflow: visible;
+  flex: none;
+}
+html[data-view="desktop"] .nav li { display: flex; align-items: center; }
+html[data-view="desktop"] .nav .nav-sec {
+  width: 1px;
+  height: 20px;
+  padding: 0;
+  margin: 0 5px;
+  background: var(--line);
+  font-size: 0;
+  line-height: 0;
+  overflow: hidden;
+  border: 0;
+}
+html[data-view="desktop"] .nav ul > .nav-sec:first-child { display: none; }
+html[data-view="desktop"] .nav a {
+  position: relative;
+  width: 39px;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 0;
+  gap: 0;
+  color: var(--ink-3);
+}
+html[data-view="desktop"] .nav a svg { width: 17px; height: 17px; opacity: .92; }
+html[data-view="desktop"] .nav a:hover { background: rgba(37, 99, 235, .08); color: var(--accent); }
+html[data-view="desktop"] .nav a.on { background: rgba(37, 99, 235, .12); color: #1d4ed8; }
+html[data-theme="dark"][data-view="desktop"] .nav a.on { background: rgba(96, 165, 250, .16); color: #93c5fd; }
+html[data-view="desktop"] .nav a.on::before { display: none; }
+html[data-view="desktop"] .nav a::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .22);
+}
+html[data-view="desktop"] .nav a:hover::after { opacity: 1; }
+html[data-view="desktop"] .nav .sig {
+  margin: 0 0 0 6px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+html[data-view="desktop"] .nav .sig .row { gap: 5px; font-size: 11px; }
+html[data-view="desktop"] .nav .sig .row.sig-meta { margin-top: 0; }
+html[data-view="desktop"] .nav .sig #navState,
+html[data-view="desktop"] .nav .sig #navRedis { display: none; }
+
+/* 移动端（html[data-view="mobile"]）：原生 5 栏底栏 + 左侧抽屉 + 紧凑单列 */
+.mob-dock { display: none; }
+html[data-view="mobile"] .shell { display: block; }
+html[data-view="mobile"] .main {
+  max-width: none;
+  padding: 0 0 calc(68px + env(safe-area-inset-bottom, 0px));
+}
+html[data-view="mobile"] .agy-top-brand,
+html[data-view="mobile"] .topbar .sep,
+html[data-view="mobile"] .topbar .meta { display: none; }
+html[data-view="mobile"] #btnNav { display: inline-flex; align-items: center; justify-content: center; }
+html[data-view="mobile"] .topbar {
+  padding: 10px 12px;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+html[data-view="mobile"] .topbar h2 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-view="mobile"] .view { padding: 12px 12px 24px; }
+html[data-view="mobile"] .hero-pool,
+html[data-view="mobile"] .hero-credits,
+html[data-view="mobile"] .hero-runtime { grid-column: span 12; }
+html[data-view="mobile"] .hero-grid { gap: 10px; margin-bottom: 12px; }
+html[data-view="mobile"] .hero-card { padding: 12px 14px; }
+html[data-view="mobile"] .hero-num { font-size: 24px; }
+html[data-view="mobile"] .box { margin-bottom: 12px; }
+html[data-view="mobile"] .box > header { padding: 11px 12px; gap: 7px; }
+html[data-view="mobile"] .nav-scrim {
+  display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, .45);
+  opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 65;
+}
+html[data-view="mobile"] .nav-scrim.on { opacity: 1; pointer-events: auto; }
+html[data-view="mobile"] .nav {
+  position: fixed; left: 0; top: 0; bottom: 0; height: auto; z-index: 70;
+  width: min(290px, 82vw); min-width: 0; border-right: 1px solid var(--line);
+  transform: translateX(-105%); visibility: hidden;
+  transition: transform .22s ease-out, visibility .22s;
+  box-shadow: 0 8px 32px rgba(15, 23, 42, .25);
+}
+html[data-view="mobile"] .nav.open { transform: none; visibility: visible; }
+html[data-view="mobile"] .mob-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, .94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, .06);
+}
+html[data-theme="dark"][data-view="mobile"] .mob-dock {
+  background: rgba(17, 24, 39, .94);
+}
+html[data-view="mobile"] .mob-dock button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-view="mobile"] .mob-dock button svg { width: 18px; height: 18px; }
+html[data-view="mobile"] .mob-dock button.on {
+  background: rgba(37, 99, 235, .09);
+  color: #1d4ed8;
+  font-weight: 650;
+}
+html[data-theme="dark"][data-view="mobile"] .mob-dock button.on { color: #93c5fd; }
+html[data-view="mobile"] .mob-dock button.on::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 2.5px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+}
+html[data-view="mobile"] #toasts {
+  left: 12px;
+  right: 12px;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+}
+html[data-view="mobile"] .savebar {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f1f5f9">
+<meta name="application-name" content="WB面板">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="WB面板">
+<link rel="apple-touch-icon" sizes="180x180" href="/pwa/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/pwa/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png">
 </head>
 <body>
 <div class="shell">
@@ -1293,11 +1693,13 @@ details.box > summary.box-sum .note { color: var(--ink-3); font-size: 12px; }
       <button class="icon ghost" id="btnNav" title="导航" aria-label="打开导航" aria-expanded="false">
         <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
       </button>
-      <h2 id="ttl">账号池</h2>
+      <span class="agy-top-brand"><span class="agy-brand-dot" aria-hidden="true"></span><span>WorkBuddy2API</span></span>
       <span class="sep">/</span>
+      <h2 id="ttl">账号池</h2>
       <span class="meta" id="subMeta">-</span>
       <div class="grow"></div>
-      <button class="icon ghost" id="btnTheme" title="切换明暗（跟随系统 → 浅色 → 深色）" aria-label="切换主题">
+      <button class="ghost view-toggle-btn" id="btnViewMode" type="button" title="切换手机版 / 电脑版">手机版</button>
+      <button class="icon ghost" id="btnTheme" title="切换明暗（浅色 / 深色）" aria-label="切换主题">
         <svg id="icoTheme" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/></svg>
       </button>
       <button class="icon ghost" id="btnRefresh" title="刷新" aria-label="刷新">
@@ -2901,6 +3303,29 @@ details.box > summary.box-sum .note { color: var(--ink-3); font-size: 12px; }
   </div>
 </div>
 <!-- <<< modellimits-dlg -->
+<nav class="mob-dock" id="mobDock" aria-label="快捷导航">
+  <button type="button" data-mob-view="accounts" class="on">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5.5" r="2.6"/><path d="M2.8 13.5c.6-2.6 2.7-4 5.2-4s4.6 1.4 5.2 4"/></svg>
+    <span>账号</span>
+  </button>
+  <button type="button" data-mob-view="usage">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.5h12"/><path d="M4.5 13.5V8.2M8 13.5V3.5M11.5 13.5v-3"/></svg>
+    <span>用量</span>
+  </button>
+  <button type="button" data-mob-view="taskscenter">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M5.5 8.2 7.2 9.9l3.3-3.6"/></svg>
+    <span>任务</span>
+  </button>
+  <button type="button" data-mob-view="logs">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M5 5.5h6M5 8h6M5 10.5h3.5"/></svg>
+    <span>日志</span>
+  </button>
+  <button type="button" data-mob-more="1">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+    <span>更多</span>
+  </button>
+</nav>
 <script src="app.js"></script>
+<script src="/pwa/register.js" defer></script>
 </body>
 </html>

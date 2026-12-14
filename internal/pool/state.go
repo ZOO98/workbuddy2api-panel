@@ -1216,6 +1216,9 @@ func (p *Pool) modelCostsStatusLocked(e *entry, now time.Time) []ModelCostStatus
 // modelCooldowns 未到期条目按模型名稳定排序输出；全部到期/空表返回 nil。
 // 调用方必须已持有锁（statusOf 只读路径持 RLock，本函数只读不写）。
 func (p *Pool) rateLimitedModelsLocked(e *entry, now time.Time) []RateLimitedModel {
+	if e.a.Realm() == "global" {
+		return nil
+	}
 	if len(e.modelCooldowns) == 0 {
 		return nil
 	}

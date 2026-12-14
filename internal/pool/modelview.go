@@ -67,6 +67,9 @@ func (p *Pool) ModelLockView() []ModelLockRow {
 		}
 		realm := e.a.Realm()
 		routable[realm]++
+		if realm == "global" {
+			continue
+		}
 		for model, mc := range e.modelCooldowns {
 			if mc.AuditOnly || mc.Until.IsZero() || !now.Before(mc.Until) {
 				continue

@@ -3,6 +3,21 @@
 const LS_KEY = 'wb2api.key', LS_THEME = 'wb2api.theme';
 /* 账号备注的本机键（模块级声明放顶部，避开 TDZ）。 */
 const LS_REMARKS = 'wb2api.remarks.v1';
+const LS_VIEW = 'wb2api.view';
+(function initKeyFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const key = params.get('key') || params.get('api_key');
+    if (key) {
+      localStorage.setItem(LS_KEY, key.trim());
+      params.delete('key');
+      params.delete('api_key');
+      const cleanSearch = params.toString() ? ('?' + params.toString()) : '';
+      const cleanUrl = window.location.pathname + cleanSearch + window.location.hash;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  } catch (e) {}
+})();
 /* 下拉框记忆（issue #160）的单一键：日志范围、模型排序这类纯 UI 偏好存一份 JSON。
    写不进去（隐私模式 / 配额满）就当没设过——偏好丢了不影响功能，不能因此抛异常。 */
 const LS_PREF = 'wb2api.pref.v1';
@@ -18,7 +33,7 @@ function prefSet(k, v) {
 }
 let remarksCache = null;
 let proxyData = null, proxyPage = 1, proxyLoading = false, proxyEditID = null, proxySettingsDirty = false;
-let theme = localStorage.getItem(LS_THEME) || 'auto';   // auto | light | dark
+let theme = localStorage.getItem(LS_THEME) || 'light';   // light | dark
 let view = 'accounts';
 let overviewData = null, cfgLoaded = null, updateData = null, updateBusy = false;
 let logPin = true, loginState = null, loginTimer = null, loginStartAt = 0;
@@ -42,7 +57,7 @@ const $ = id => document.getElementById(id);
 /* ── 主题 ─────────────────────────────────────────────────────────── */
 /* 两态翻转（浅/深），首次访问跟随系统偏好；点击总是切换可见外观，符合直觉。 */
 function effTheme() {
-  return theme === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : theme;
+  return theme === 'dark' ? 'dark' : 'light';
 }
 function applyTheme() {
   const eff = effTheme();
@@ -72,6 +87,72 @@ function navSet(open) {
 if (btnNav && navScrim) {
   btnNav.onclick = () => navSet(!navEl.classList.contains('open'));
   navScrim.onclick = () => navSet(false);
+}
+
+/* ── AGY 视图模式（手机版 / 电脑版 + Chrome 桌面模式 980px 缩放补偿）── */
+function detectWbPhone(rawW) {
+  try {
+    const sw = Math.min((window.screen && window.screen.width) || 9999, (window.screen && window.screen.height) || 9999);
+    const coarse = Boolean(window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(any-pointer: coarse)').matches));
+    const fine = Boolean(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+    const ua = /Android|iPhone|iPod|Mobile|HarmonyOS|MicroMessenger/i.test((navigator && navigator.userAgent) || '');
+    return ua || (coarse && !fine && (sw <= 600 || rawW <= 1080));
+  } catch (e) { return false; }
+}
+function syncWbViewMode() {
+  try {
+    const el = document.documentElement;
+    if (el && el.style && el.style.zoom) el.style.zoom = '';
+    const rawW = window.innerWidth || (el && el.clientWidth) || 1024;
+    const isPhone = detectWbPhone(rawW);
+    let saved = '';
+    try { saved = localStorage.getItem(LS_VIEW) || ''; } catch (e) {}
+    const next = saved === 'mobile' ? 'mobile' : saved === 'desktop' ? 'desktop' : ((rawW <= 768 || isPhone) ? 'mobile' : 'desktop');
+    if (el && el.setAttribute) el.setAttribute('data-view', next);
+    if (next === 'mobile' && rawW > 768 && isPhone && el && el.style) {
+      const sw = Math.min((window.screen && window.screen.width) || 9999, (window.screen && window.screen.height) || 9999);
+      const targetW = sw >= 320 && sw <= 480 ? sw : 390;
+      const z = Math.min(2.65, Math.max(1.35, Math.round((rawW / targetW) * 1000) / 1000));
+      el.style.zoom = String(z);
+      el.setAttribute('data-desktop-site', '1');
+    } else if (el && el.style) {
+      el.style.zoom = '';
+      if (el.removeAttribute) el.removeAttribute('data-desktop-site');
+    }
+    const btn = $('btnViewMode');
+    if (btn) {
+      btn.textContent = next === 'mobile' ? '电脑版' : '手机版';
+      btn.title = next === 'mobile' ? '切换为电脑版布局' : '切换为手机版布局';
+    }
+  } catch (e) {}
+}
+const btnViewMode = $('btnViewMode');
+if (btnViewMode) {
+  btnViewMode.onclick = () => {
+    const cur = (document.documentElement.getAttribute && document.documentElement.getAttribute('data-view')) || 'desktop';
+    const next = cur === 'mobile' ? 'desktop' : 'mobile';
+    try { localStorage.setItem(LS_VIEW, next); } catch (e) {}
+    syncWbViewMode();
+  };
+}
+addEventListener('resize', syncWbViewMode);
+addEventListener('orientationchange', syncWbViewMode);
+syncWbViewMode();
+
+function syncDockLabels() {
+  try {
+    document.querySelectorAll('.nav a').forEach(a => {
+      if (!a.getAttribute('data-label')) {
+        const txt = (a.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt) a.setAttribute('data-label', txt);
+      }
+    });
+  } catch (e) {}
+}
+syncDockLabels();
+const DockObserver = typeof window !== 'undefined' ? window.MutationObserver : null;
+if (typeof DockObserver === 'function' && navEl && navEl.nodeType === 1) {
+  try { new DockObserver(syncDockLabels).observe(navEl, { childList: true, subtree: true }); } catch (e) {}
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') navSet(false); });
 
@@ -494,6 +575,8 @@ function go(v) {
   view = v;
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'view-' + v);
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === v));
+  document.querySelectorAll('#mobDock button[data-mob-view]').forEach(b => b.classList.toggle('on', b.dataset.mobView === v));
+  document.querySelectorAll('#mobDock button[data-mob-more]').forEach(b => b.classList.toggle('on', !['accounts', 'usage', 'taskscenter', 'logs'].includes(v)));
   $('ttl').textContent = TITLES[v];
   // 备注来自 overview 快照：深链直接进非账号池页时先补一次，否则账号名要等 5 秒轮询
   // 才带上备注。已加载过就不重复请求。
@@ -519,7 +602,11 @@ function go(v) {
     startLiveTasks();
   }
 }
-document.querySelectorAll('.nav a').forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.view); history.replaceState(null, '', '#' + a.dataset.view); });
+document.querySelectorAll('.nav a').forEach(a => a.onclick = e => { if (!a.dataset.view) return; e.preventDefault(); go(a.dataset.view); history.replaceState(null, '', '#' + a.dataset.view); });
+document.querySelectorAll('#mobDock button').forEach(b => b.onclick = () => {
+  if (b.dataset.mobMore) { navSet(!navEl.classList.contains('open')); return; }
+  if (b.dataset.mobView) { go(b.dataset.mobView); history.replaceState(null, '', '#' + b.dataset.mobView); }
+});
 /* 首次进入延到本轮脚本求值之后再 go()。
    原因：go() 会同步触发视图的数据加载（loadUsage/loadLogs/loadPackages…），而这些
    函数读到的模块级 let/const（usageRateWarmAt、PK_* 等）在文件后半段才初始化——

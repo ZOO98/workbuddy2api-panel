@@ -76,6 +76,12 @@ func ResetPrepareBodyParseCount() { prepareBodyParses.Store(0) }
 // 大小写敏感（前缀必须是精确的小写枚举）。server.resolveModel 委托本函数，
 // 保证选号、粘性、出站重写三处口径一致。
 func SplitRealmPrefix(model string) (realm, bare string) {
+	if strings.HasPrefix(model, "workbuddy/") {
+		return "cn", model[len("workbuddy/"):]
+	}
+	if strings.HasPrefix(model, "workbuddy-ai/") {
+		return "global", model[len("workbuddy-ai/"):]
+	}
 	if i := strings.IndexByte(model, ':'); i >= 0 {
 		switch model[:i] {
 		case "cn", "global":

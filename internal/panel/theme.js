@@ -1,27 +1,36 @@
 'use strict';
-/* theme.js 首屏主题预热：由 index.html 的 <head> 以同步脚本加载（必须在 <style> 之前）。
- *
- * 为什么需要单独一个文件：index.html 的 <html> 默认写死 data-theme="dark"，而真实的
- * 明暗偏好在 localStorage['wb2api.theme'] 里，读取它的是 app.js 的 applyTheme()。
- * app.js 挂在 <body> 末尾，刷新时浏览器早已按深色画完第一帧，之后才翻成用户选的浅色
- * —— 这就是「刷新页面先闪一下夜间模式再变日间」的成因。把同样的判定提前到样式表解析
- * 之前，第一帧画出来就是最终主题。
- *
- * 不能写成内联脚本：CSP 是 script-src 'self'，内联块会被直接拦掉（页面主题永远停在深色）。
- *
- * 判定规则必须与 app.js 的 effTheme() 逐字一致，否则会出现「预热一套、app.js 再翻一套」
- * 的二次闪烁：只有存了 light / dark 才按存的来，其余（auto、缺失）跟随系统。
- * 脏值（既非 auto 也非 light/dark）与 app.js 同样直接用作 data-theme——行为一致优先于"看起来安全"。
+/* theme.js 首屏主题与视图模式预热（AGY风格UI）：
+ * 由 index.html 的 <head> 同步加载（早于样式表），避免首帧闪烁与手机桌面模式缩放异常。
  */
 (function () {
-  var saved = 'auto';
+  var saved = 'light';
   try {
-    saved = localStorage.getItem('wb2api.theme') || 'auto';
+    saved = localStorage.getItem('wb2api.theme') || 'light';
   } catch (e) {
-    /* 隐私模式或禁用存储：退回跟随系统 */
+    /* 隐私模式或禁用存储：回退默认浅色 */
   }
-  var eff = saved === 'auto'
-    ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-    : saved;
-  document.documentElement.setAttribute('data-theme', eff);
+  var eff = saved === 'dark' ? 'dark' : 'light';
+  var el = document.documentElement;
+  el.setAttribute('data-theme', eff);
+
+  try {
+    var rawW = window.innerWidth || el.clientWidth || 1024;
+    var sw = Math.min(window.screen && window.screen.width || 9999, window.screen && window.screen.height || 9999);
+    var coarse = Boolean(window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(any-pointer: coarse)').matches));
+    var fine = Boolean(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+    var ua = /Android|iPhone|iPod|Mobile|HarmonyOS|MicroMessenger/i.test((navigator && navigator.userAgent) || '');
+    var isPhone = ua || (coarse && !fine && (sw <= 600 || rawW <= 1080));
+    var vMode = '';
+    try { vMode = localStorage.getItem('wb2api.view') || ''; } catch (e2) {}
+    var view = vMode === 'mobile' ? 'mobile' : vMode === 'desktop' ? 'desktop' : ((rawW <= 768 || isPhone) ? 'mobile' : 'desktop');
+    el.setAttribute('data-view', view);
+    if (view === 'mobile' && rawW > 768 && isPhone) {
+      var targetW = sw >= 320 && sw <= 480 ? sw : 390;
+      var z = Math.min(2.65, Math.max(1.35, Math.round((rawW / targetW) * 1000) / 1000));
+      el.style.zoom = String(z);
+      el.setAttribute('data-desktop-site', '1');
+    }
+  } catch (e3) {
+    el.setAttribute('data-view', 'desktop');
+  }
 })();
