@@ -2505,15 +2505,25 @@ html[data-view="mobile"][data-mob-density="lite"] #view-usage .uschart-hd .legen
 html[data-view="mobile"][data-mob-density="lite"] #view-usage #usChart svg { max-height: 138px; width: 100%; display: block; }
 html[data-view="mobile"][data-mob-density="lite"] #view-usage #usChart svg .tk { font-size: 9px; }
 html[data-view="mobile"][data-mob-density="lite"] #view-usage #usChart svg .tk-peak { font-size: 9.5px; }
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox .mob-tab-sels { gap: 5px; flex: 1 1 auto; min-width: 0; }
+html[data-view="mobile"][data-mob-density="lite"] #usSubBox .mob-tab-sels select {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  font-size: 11.5px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
 html[data-view="mobile"][data-mob-density="lite"] #usSortWrap {
   font-size: 0;
   gap: 0;
+  flex: none;
 }
 html[data-view="mobile"][data-mob-density="lite"] #usSortWrap select {
   font-size: 11.5px;
   height: 28px;
-  padding: 0 20px 0 7px;
-  max-width: 96px;
+  padding: 0 20px 0 6px;
+  max-width: 92px;
 }
 
 /* 用量明细表格：手机宽度直出核心列，免横向拉动，账号过长省略 */
@@ -2633,26 +2643,28 @@ html[data-view="mobile"][data-mob-density="lite"] #reqStats .st .v,
 html[data-view="mobile"][data-mob-density="lite"] #reqStats .stat .v { font-size: 14px; }
 html[data-view="mobile"][data-mob-density="lite"] #reqStats .st .k,
 html[data-view="mobile"][data-mob-density="lite"] #reqStats .stat .k { font-size: 10px; margin-bottom: 2px; }
-/* 筛选与搜索默认收起，展开为规整紧凑表单 */
+/* 筛选与搜索默认收起，展开为规整紧凑表单（覆盖原行内 !important） */
 html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar {
-  display: none;
-  padding: 8px 10px;
-  gap: 6px;
+  display: none !important;
+  padding: 8px 10px !important;
+  gap: 6px !important;
 }
 html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar.open {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar .ev-search,
 html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar #reqRange {
   grid-column: 1 / -1;
-  width: 100%;
+  width: 100% !important;
+  min-width: 0 !important;
 }
-html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar .grow { display: none; }
+html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-bar .grow { display: none !important; }
 html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-group {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: 100% !important;
   min-width: 0;
 }
 html[data-view="mobile"][data-mob-density="lite"] #logPaneEvents .events-filter-group label { font-size: 11px; flex: none; }
