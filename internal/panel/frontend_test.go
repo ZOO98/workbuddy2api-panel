@@ -858,7 +858,7 @@ process.stdout.write(JSON.stringify({
 	if err != nil {
 		t.Fatalf("usage chart node test failed: %v\n%s", err, out)
 	}
-	const want = `{"hasUsbar":true,"hasBareBar":false,"hasGradient":true,"barCount":6,"hasPeak":true,"hasAvg":true,` +
+	const want = `{"hasUsbar":true,"hasBareBar":false,"hasGradient":false,"barCount":6,"hasPeak":true,"hasAvg":true,` +
 		`"barTitles":3,"bareTitles":0,"titleHasOwnReq":true,"emptyState":true}`
 	if strings.TrimSpace(string(out)) != want {
 		t.Fatalf("usage chart=%s\nwant %s", out, want)

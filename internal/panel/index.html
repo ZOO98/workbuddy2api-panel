@@ -46,8 +46,8 @@
   --err: #f87171;
   --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.65);
   --radius: 12px;
-  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Microsoft YaHei", monospace;
+  --sans: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 [data-theme="light"] {
   --bg: #f1f5f9;
@@ -1637,6 +1637,565 @@ html[data-view="mobile"] .savebar {
   bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
+/* ── AGY v1.3 深度改造：微软雅黑 / 3列账号卡 / 拖拉列宽 / 图5多行着色 / 分段切换 / 独立密钥页 ── */
+body, button, input, select, textarea {
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* 1. 表格防超宽 + 可拖拽列宽 */
+html[data-view="desktop"] .tbl-wrap,
+html[data-view="desktop"] .event-tbl-wrap {
+  overflow-x: auto;
+}
+html[data-view="desktop"] table.acc,
+html[data-view="desktop"] table.event-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+table.acc th, table.acc td,
+table.event-table th, table.event-table td {
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+th .col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  user-select: none;
+  z-index: 4;
+}
+th .col-resizer::after {
+  content: '';
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  right: 2px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background .15s;
+}
+th:hover .col-resizer::after,
+th .col-resizer.dragging::after {
+  background: rgba(37, 99, 235, .55);
+}
+
+/* 图5（中转站）风格多行着色单元格 */
+.ml-main { display: block; font-weight: 600; color: var(--ink); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-sub { display: block; font-size: 11.5px; color: var(--ink-3); line-height: 1.35; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-ok { color: var(--ok) !important; font-weight: 600; }
+.ml-blue { color: var(--accent) !important; font-weight: 600; }
+.ml-amber { color: var(--warn) !important; font-weight: 600; }
+.ml-violet { color: #7c3aed !important; font-weight: 600; }
+.ml-bad { color: var(--bad) !important; font-weight: 600; }
+
+/* 2. 账号池 AGY 3列紧凑卡片 + 三态分段滑块 + 总额度分级积分条 */
+.acc-legacy-wrap { display: none !important; }
+.acc-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  align-items: start;
+}
+@media (max-width: 1080px) {
+  .acc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html[data-view="mobile"] .acc-cards {
+  grid-template-columns: 1fr;
+  padding: 10px;
+  gap: 10px;
+}
+.acc-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 13px 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 12px rgba(15, 23, 42, .03);
+  transition: border-color .16s ease, box-shadow .16s ease;
+  min-width: 0;
+}
+.acc-card:hover {
+  border-color: rgba(37, 99, 235, .28);
+}
+.acc-card.mode-keepalive {
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  border-color: rgba(37, 99, 235, .24);
+}
+[data-theme="dark"] .acc-card.mode-keepalive {
+  background: linear-gradient(180deg, rgba(37, 99, 235, .10) 0%, var(--surface) 100%);
+  border-color: rgba(96, 165, 250, .30);
+}
+.acc-card.mode-disabled {
+  background: var(--surface-2);
+  border-style: dashed;
+  opacity: .84;
+}
+.acc-card.mode-disabled:hover { opacity: 1; }
+.acc-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.acc-card-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sched-slider {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 114px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f3f7f5;
+  border: 1px solid #d4e2db;
+  flex: none;
+  user-select: none;
+}
+[data-theme="dark"] .sched-slider {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(148, 163, 184, .22);
+}
+.sched-slider-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 3);
+  height: calc(100% - 4px);
+  border-radius: 6px;
+  background: #143b32;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), background-color .18s ease;
+  pointer-events: none;
+}
+.sched-slider[data-mode="keepalive"] .sched-slider-thumb {
+  transform: translateX(100%);
+  background: #1d4ed8;
+}
+.sched-slider[data-mode="disabled"] .sched-slider-thumb {
+  transform: translateX(200%);
+  background: #52525b;
+}
+.sched-slider button {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  height: 100%;
+  min-height: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5d7269;
+  cursor: pointer;
+  line-height: 1;
+  transition: color .16s ease;
+}
+[data-theme="dark"] .sched-slider button { color: #94a3b8; }
+.sched-slider button[aria-checked="true"] { color: #ffffff; }
+.sched-slider.busy { opacity: .6; pointer-events: none; }
+html[data-view="mobile"] .sched-slider { width: 126px; height: 28px; }
+html[data-view="mobile"] .sched-slider button { font-size: 11.5px; }
+
+.acc-card-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  font-size: 11.5px;
+  min-width: 0;
+}
+.tier-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  flex: none;
+}
+.tier-tag.t-ent { background: #ebe3f7; color: #583596; border: 1px solid #c7b6e8; }
+.tier-tag.t-std { background: #effaf5; color: #2e7a62; border: 1px solid #a3dec8; }
+.tier-tag.t-trial { background: #fdf9ee; color: #a1662f; border: 1px dashed #eab964; }
+.tier-tag.t-act { background: #eef4ff; color: #365fb0; border: 1px solid #c5d7fb; }
+.tier-tag.t-free { background: #f5f5f6; color: #676770; border: 1px solid #dcdce0; }
+[data-theme="dark"] .tier-tag.t-ent { background: rgba(139, 92, 246, .18); color: #c4b5fd; border-color: rgba(167, 139, 250, .35); }
+[data-theme="dark"] .tier-tag.t-std { background: rgba(16, 185, 129, .16); color: #6ee7b7; border-color: rgba(52, 211, 153, .3); }
+[data-theme="dark"] .tier-tag.t-trial { background: rgba(245, 158, 11, .16); color: #fcd34d; border-color: rgba(251, 191, 36, .35); }
+[data-theme="dark"] .tier-tag.t-act { background: rgba(59, 130, 246, .18); color: #93c5fd; border-color: rgba(96, 165, 250, .35); }
+[data-theme="dark"] .tier-tag.t-free { background: rgba(148, 163, 184, .14); color: #cbd5e1; border-color: rgba(148, 163, 184, .28); }
+
+.acc-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.acc-mark i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
+.acc-mark.ok { color: var(--ok); }
+.acc-mark.warn { color: var(--warn); }
+.acc-mark.bad { color: var(--bad); }
+.acc-mark.mute { color: var(--ink-3); }
+.acc-card-meta-r {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-3);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acc-credit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.acc-credit-lbl {
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  flex: none;
+}
+.acc-credit-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  overflow: hidden;
+  min-width: 50px;
+}
+.acc-credit-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width .3s ease;
+}
+.acc-credit-fill.tier-green { background: #059669; }
+.acc-credit-fill.tier-blue { background: #2563eb; }
+.acc-credit-fill.tier-purple { background: #7c3aed; }
+.acc-card.mode-disabled .acc-credit-fill { background: #94a3b8; }
+.acc-credit-val {
+  font: 600 11.5px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+  flex: none;
+}
+.acc-credit-val em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-3);
+  margin-left: 2px;
+}
+
+.acc-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.acc-card-foot-l {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-card-foot-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.acc-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  height: auto;
+  min-height: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.acc-link-btn:hover { color: var(--accent); background: transparent; border: 0; }
+.acc-card-details {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.acc-card-details[hidden] { display: none; }
+.acc-det-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.acc-det-kv span:first-child { color: var(--ink-3); flex: none; }
+.acc-det-kv code, .acc-det-kv span:last-child {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-det-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 4px;
+}
+.acc-det-acts button.xs { height: 24px; padding: 0 8px; font-size: 11.5px; }
+
+/* 3. 用量页统一滑块切换 + 并排二级滑块(|分隔) + 5列单行KPI + 手机下拉 */
+.tab-sep {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  margin: 0 4px;
+  flex: none;
+}
+.mob-tab-sels { display: none; gap: 6px; align-items: center; }
+.mob-tab-sels select { height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; min-width: 0; }
+html[data-view="mobile"] .desk-tab-sliders { display: none !important; }
+html[data-view="mobile"] .mob-tab-sels { display: inline-flex !important; flex: 1; }
+html[data-view="mobile"] .mob-tab-sels select { flex: 1; }
+.kpis.k5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 960px) { .kpis.k5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+html[data-view="mobile"] .kpis.k5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpis.k5 .kpi { padding: 10px 12px; }
+.kpis.k5 .kpi .v { font-size: 19px; }
+
+/* 图表样式优化 */
+.uschart svg .hitline { fill: none; stroke: var(--warn); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.uschart svg .hitdot { fill: var(--warn); stroke: var(--surface); stroke-width: 1.5; }
+.uschart svg .gl { stroke: var(--line-soft); stroke-dasharray: 3 3; }
+
+/* 4. 积分构成页：消除邮箱与global重叠 + 单行省略悬浮全名 + 账号明细下拉 */
+.pk-card .who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.pk-card .who .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-card .who .realm {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.pk-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-legend span i { flex: none; }
+.pk-name-trunc {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 5. 任务中心：卡片化网格 */
+.tc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 14px 14px;
+  align-items: start;
+}
+@media (min-width: 1200px) {
+  .tc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+html[data-view="mobile"] .tc-grid {
+  grid-template-columns: 1fr;
+  padding: 10px;
+}
+.tc-grid .qgroup {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .035);
+  overflow: hidden;
+}
+
+/* 6. 模型与档位（图7）列宽 + 可见/测单行对齐 */
+#view-models table.acc.md th:nth-child(2) { width: 24%; }
+#view-models table.acc.md th:nth-child(3) { width: 10%; }
+#view-models table.acc.md th:nth-child(4) { width: 11%; }
+#view-models table.acc.md th:nth-child(5) { width: 8%; }
+#view-models table.acc.md th:nth-child(6) { width: 21%; }
+#view-models table.acc.md th:nth-child(7) { width: 8%; }
+#view-models table.acc.md th:nth-child(8) { width: 8%; }
+#view-models table.acc.md th:nth-child(9) { width: 10%; }
+#view-models td.vis .vis-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#view-models td.vis label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 7. 请求事件日志（图8）防裁切列宽校准 */
+#view-logs table.event-table th,
+#view-logs table.event-table td {
+  padding: 8px 8px;
+  font-size: 12px;
+}
+#view-logs table.event-table th:nth-child(1) { width: 7.5%; }
+#view-logs table.event-table th:nth-child(2) { width: 12%; }
+#view-logs table.event-table th:nth-child(3) { width: 16%; }
+#view-logs table.event-table th:nth-child(4) { width: 6.5%; }
+#view-logs table.event-table th:nth-child(5) { width: 6.5%; }
+#view-logs table.event-table th:nth-child(6) { width: 9%; }
+#view-logs table.event-table th:nth-child(7) { width: 7.5%; }
+#view-logs table.event-table th:nth-child(8) { width: 7%; }
+#view-logs table.event-table th:nth-child(9) { width: 10%; }
+#view-logs table.event-table th:nth-child(10) { width: 8.5%; }
+#view-logs table.event-table th:nth-child(11) { width: 9.5%; }
+#view-logs table.event-table th:nth-child(12),
+#view-logs table.event-table td:nth-child(12),
+#view-logs table.event-table th:nth-child(13),
+#view-logs table.event-table td:nth-child(13) { display: none; }
+
+/* 8. 客户端接入（图9）排版改造 */
+.ac-form-bar {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.1fr) minmax(220px, 1.4fr) minmax(160px, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.ac-form-bar #btnAcGen {
+  height: 36px;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+.ac-out-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 14px;
+  align-items: start;
+}
+.ac-out-grid .box { margin-bottom: 0; }
+@media (max-width: 960px) {
+  .ac-form-bar { grid-template-columns: 1fr 1fr; }
+  .ac-out-grid { grid-template-columns: 1fr; }
+}
+html[data-view="mobile"] .ac-form-bar { grid-template-columns: 1fr; }
+
+/* 9. 配置页（图10）分类切换栏 */
+.cfg-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* 10. 独立密钥管理页（AGY风格） */
+.keys-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  align-items: start;
+}
+html[data-view="mobile"] .keys-grid { grid-template-columns: 1fr; padding: 10px; }
+.key-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .035);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.key-card.off { opacity: .72; border-style: dashed; }
+.key-card-hd { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.key-card-nm { font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key-card-code {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.key-card-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--ink-3); }
+.key-card-acts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
+.keys-create-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(200px, 1.4fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+html[data-view="mobile"] .keys-create-row { grid-template-columns: 1fr; }
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#f1f5f9">
@@ -1669,6 +2228,9 @@ html[data-view="mobile"] .savebar {
       <li><a href="#accounts" data-view="accounts" class="on">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.6"/><path d="M2.8 13.5c.6-2.6 2.7-4 5.2-4s4.6 1.4 5.2 4"/></svg>
         账号池</a></li>
+      <li><a href="#keys" data-view="keys">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="7.5" r="2.7"/><path d="M7.7 9.5 13 14.2M10.8 12.2l1.8-1.8"/></svg>
+        密钥管理</a></li>
       <li><a href="#usage" data-view="usage">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 13.5h12"/><path d="M4.5 13.5V8.2M8 13.5V3.5M11.5 13.5v-3"/></svg>
         用量</a></li>
@@ -1871,7 +2433,8 @@ html[data-view="mobile"] .savebar {
           <button class="xs" id="btnActivityAll">活跃上报</button>
           <button class="xs" id="btnKeepaliveAll">全部保活</button>
         </header>
-        <div class="tbl-wrap">
+        <div class="acc-cards" id="accCards"></div>
+        <div class="tbl-wrap acc-legacy-wrap">
         <table class="acc">
           <thead><tr>
             <th class="mark" aria-hidden="true"></th>
@@ -1974,61 +2537,72 @@ html[data-view="mobile"] .savebar {
     <!-- 任务中心：后台自动任务的进展与待办扫描/队列共用一张卡、一个列表
          （两者都是"某账号的任务进展"，只是来源不同：常驻 jobs vs 一次性队列） -->
     <section class="view" id="view-taskscenter" hidden>
-      <!-- 实时任务：直接向每个账号查任务表，前端定时轮询，不需要任何手动扫描。
-           与下面「后台任务 / 扫描待办」互补：那两个都要有人先动一下才有内容。 -->
-      <div class="box">
+      <div class="box" id="tcSubBox">
         <header>
-          <h3>实时任务 <span class="hint" id="liveSummary"></span></h3>
-          <span class="grow"></span>
-          <label class="sel-note" title="每轮向每个启用账号查一次任务表（上游只读），默认 2 分钟一轮">自动刷新
-            <select id="liveEvery">
-              <option value="0">关</option>
-              <option value="60">1 分钟</option>
-              <option value="120" selected>2 分钟</option>
-              <option value="300">5 分钟</option>
+          <span class="desk-tab-sliders" style="display:inline-flex;align-items:center;gap:6px">
+            <span class="vtabs" id="tcViewTabs">
+              <button type="button" data-tc="live" class="on">实时任务</button>
+              <button type="button" data-tc="growth">成长任务</button>
+            </span>
+          </span>
+          <span class="mob-tab-sels">
+            <select id="tcViewSel" aria-label="任务视图">
+              <option value="live" selected>实时任务</option>
+              <option value="growth">成长任务</option>
             </select>
-          </label>
-          <button class="xs" id="btnLiveReload">立即刷新</button>
-        </header>
-        <div class="state" id="liveNote">自动拉取所有账号的成长任务进度；上游是分钟级聚合，刷新太快没有意义。</div>
-        <div class="tc-empty" id="liveEmpty" style="display:none">
-          <div class="t">还没有数据</div>
-          <div class="d">点「立即刷新」拉一次。</div>
-        </div>
-        <div id="liveList"></div>
-      </div>
-
-      <div class="box">
-        <header>
-          <h3>成长任务 <span class="hint" id="tcSummary"></span></h3>
+          </span>
+          <span class="hint" id="liveSummary"></span>
+          <span class="hint" id="tcSummary" hidden></span>
           <span class="grow"></span>
-          <label class="sel-note" title="隐藏状态为「完成」的任务行"><input type="checkbox" id="tcHideDone" checked> 隐藏已完成</label>
-          <label class="sel-note" title="隐藏「该账号没有此任务」的任务行"><input type="checkbox" id="tcHideNa" checked> 隐藏不适用</label>
-          <label class="sel-note">并发
-            <select id="qcConc"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
-          </label>
-          <button class="xs" id="btnSchoolVouchers" title="开学季抽奖抽中的第三方券码（活动已结束，历史券码仍可查）">查询券码</button>
-          <button class="xs" id="btnScanAll">扫描待办</button>
-          <button class="xs" id="btnTaskJobsReload">刷新进度</button>
-          <button class="xs primary" id="btnRunQueue">执行全部待办</button>
+          <span id="tcLiveTools" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <label class="sel-note" title="每轮向每个启用账号查一次任务表（上游只读），默认 2 分钟一轮">自动刷新
+              <select id="liveEvery">
+                <option value="0">关</option>
+                <option value="60">1 分钟</option>
+                <option value="120" selected>2 分钟</option>
+                <option value="300">5 分钟</option>
+              </select>
+            </label>
+            <button class="xs" id="btnLiveReload">立即刷新</button>
+          </span>
+          <span id="tcGrowthTools" hidden style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <label class="sel-note" title="隐藏状态为「完成」的任务行"><input type="checkbox" id="tcHideDone" checked> 隐藏已完成</label>
+            <label class="sel-note" title="隐藏「该账号没有此任务」的任务行"><input type="checkbox" id="tcHideNa" checked> 隐藏不适用</label>
+            <label class="sel-note">并发
+              <select id="qcConc"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
+            </label>
+            <button class="xs" id="btnSchoolVouchers" title="开学季抽奖抽中的第三方券码（活动已结束，历史券码仍可查）">查询券码</button>
+            <button class="xs" id="btnScanAll">扫描待办</button>
+            <button class="xs" id="btnTaskJobsReload">刷新进度</button>
+            <button class="xs primary" id="btnRunQueue">执行全部待办</button>
+          </span>
         </header>
-        <div class="state" id="taskJobsNote">新增国区账号后自动执行，每日按成长任务排程继续推进；可在账号任务中手动启动。</div>
-        <div class="qprog" id="qProg" hidden>
-          <div class="qbar"><i id="qBarFill"></i></div>
-          <span class="note" id="qProgText"></span>
+        <div id="tcPaneLive">
+          <div class="state" id="liveNote">自动拉取所有账号的成长任务进度；上游是分钟级聚合，刷新太快没有意义。</div>
+          <div class="tc-empty" id="liveEmpty" style="display:none">
+            <div class="t">还没有数据</div>
+            <div class="d">点「立即刷新」拉一次。</div>
+          </div>
+          <div id="liveList" class="tc-grid"></div>
         </div>
-        <div class="tc-empty" id="tcEmpty">
-          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="8" y="6" width="24" height="36" rx="3"/>
-            <path d="M14 16h12M14 24h12M14 32h7" opacity=".45"/>
-            <circle cx="35" cy="33" r="8"/><path d="m40 38 5 5"/>
-          </svg>
-          <div class="t">还没有扫描过</div>
-          <div class="d">扫描所有账号没做完的成长任务，排成一列，一键执行。</div>
+        <div id="tcPaneGrowth" hidden>
+          <div class="state" id="taskJobsNote">新增国区账号后自动执行，每日按成长任务排程继续推进；可在账号任务中手动启动。</div>
+          <div class="qprog" id="qProg" hidden>
+            <div class="qbar"><i id="qBarFill"></i></div>
+            <span class="note" id="qProgText"></span>
+          </div>
+          <div class="tc-empty" id="tcEmpty">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="8" y="6" width="24" height="36" rx="3"/>
+              <path d="M14 16h12M14 24h12M14 32h7" opacity=".45"/>
+              <circle cx="35" cy="33" r="8"/><path d="m40 38 5 5"/>
+            </svg>
+            <div class="t">还没有扫描过</div>
+            <div class="d">扫描所有账号没做完的成长任务，排成一列，一键执行。</div>
+          </div>
+          <div id="qcList" class="tc-grid"></div>
         </div>
-        <div id="qcList"></div>
       </div>
-
     </section>
 
     <!-- 模型与档位 -->
@@ -2155,16 +2729,28 @@ html[data-view="mobile"] .savebar {
         <div class="pad"><div id="pkExpiry"></div></div>
       </div>
 
-      <div class="box">
+      <div class="box" id="pkSubBox">
         <header>
-          <h3>账号对比</h3>
+          <span class="desk-tab-sliders" style="display:inline-flex;align-items:center;gap:6px">
+            <span class="vtabs" id="pkViewTabs">
+              <button type="button" data-pk="summary" class="on">账号对比</button>
+              <button type="button" data-pk="detail">账号明细</button>
+            </span>
+          </span>
+          <span class="mob-tab-sels">
+            <select id="pkViewSel" aria-label="积分视图">
+              <option value="summary" selected>账号对比</option>
+              <option value="detail">账号明细</option>
+            </select>
+          </span>
+          <select id="pkAcctSel" class="xs" aria-label="选择账号明细" hidden></select>
           <span class="grow"></span>
           <span class="note" id="pkNote">—</span>
           <button class="xs" id="btnPk">刷新</button>
         </header>
-        <div class="pad"><div class="pk-grid" id="pkSummary"></div></div>
+        <div id="pkPaneSummary" class="pad"><div class="pk-grid" id="pkSummary"></div></div>
+        <div id="pkPaneDetail" hidden><div id="pkDetail"></div></div>
       </div>
-      <div id="pkDetail"></div>
     </section>
 
     <!-- 用量 -->
@@ -2191,32 +2777,41 @@ html[data-view="mobile"] .savebar {
         </div>
       </div>
 
-      <div class="box">
-        <header><h3>积分与 token 按小时</h3><span class="grow"></span>
-          <span class="note">积分取上游 usage.credit（没观测到的请求不计）；兑换率 = token ÷ 积分</span></header>
-        <div class="tbl-wrap">
-          <table class="acc">
-            <thead><tr>
-              <th class="mark" aria-hidden="true"></th><th>时段</th>
-              <th class="num">请求</th><th class="num">Prompt</th><th class="num">Completion</th>
-              <th class="num">合计</th><th class="num">积分</th><th class="num">token/积分</th>
-            </tr></thead>
-            <tbody id="usHourBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="box">
+      <div class="box" id="usSubBox">
         <header>
-          <h3>用量明细</h3>
-          <span class="vtabs" id="usDimTabs">
-            <button data-dim="account" class="on">按账号</button>
-            <button data-dim="model">按模型</button>
-            <button data-dim="realm">按域</button>
+          <span class="desk-tab-sliders" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="vtabs" id="usMainTabs">
+              <button type="button" data-us="dim" class="on">用量明细</button>
+              <button type="button" data-us="hours">按小时</button>
+              <button type="button" data-us="credit">扣除历史</button>
+            </span>
+            <span class="tab-sep" id="usSubSep" aria-hidden="true"></span>
+            <span class="vtabs" id="usDimTabs">
+              <button data-dim="account" class="on">按账号</button>
+              <button data-dim="model">按模型</button>
+              <button data-dim="realm">按域</button>
+            </span>
+            <span class="vtabs" id="usCreditTabs" hidden>
+              <button data-dim="account" class="on">按账号</button>
+              <button data-dim="model">按模型</button>
+            </span>
+          </span>
+          <span class="mob-tab-sels">
+            <select id="usMainSel" aria-label="用量板块">
+              <option value="dim" selected>用量明细</option>
+              <option value="hours">按小时</option>
+              <option value="credit">扣除历史</option>
+            </select>
+            <select id="usSubSel" aria-label="二级维度">
+              <option value="account" selected>按账号</option>
+              <option value="model">按模型</option>
+              <option value="realm">按域</option>
+            </select>
           </span>
           <span class="grow"></span>
           <span class="note" id="usDimNote">—</span>
-          <label class="sel-note">排序
+          <span class="note" id="usCreditNote" hidden>—</span>
+          <label class="sel-note" id="usSortWrap">排序
             <select id="usSort">
               <option value="total">合计 Token</option>
               <option value="requests">请求数</option>
@@ -2225,30 +2820,37 @@ html[data-view="mobile"] .savebar {
             </select>
           </label>
         </header>
-        <div class="tbl-wrap">
-          <table class="acc zebra">
-            <thead id="usDimHead"></thead>
-            <tbody id="usDimBody"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <div class="box">
-        <header>
-          <h3>积分扣除历史</h3>
-          <span class="vtabs" id="usCreditTabs">
-            <button data-dim="account" class="on">按账号</button>
-            <button data-dim="model">按模型</button>
-          </span>
-          <span class="grow"></span>
-          <span class="note" id="usCreditNote">—</span>
-        </header>
-        <div class="kpis k4" id="usCreditStats"></div>
-        <div class="tbl-wrap">
-          <table class="acc zebra">
-            <thead id="usCreditHead"></thead>
-            <tbody id="usCreditBody"></tbody>
-          </table>
+        <div id="usPaneDim">
+          <div class="tbl-wrap">
+            <table class="acc zebra">
+              <thead id="usDimHead"></thead>
+              <tbody id="usDimBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="usPaneHours" hidden>
+          <div class="tbl-wrap">
+            <table class="acc">
+              <thead><tr>
+                <th class="mark" aria-hidden="true"></th><th>时段</th>
+                <th class="num">请求</th><th class="num">Prompt</th><th class="num">Completion</th>
+                <th class="num">合计</th><th class="num">积分</th><th class="num">token/积分</th>
+              </tr></thead>
+              <tbody id="usHourBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="usPaneCredit" hidden>
+          <div class="kpis k5" id="usCreditStats" style="padding:12px 14px 4px"></div>
+          <div class="tbl-wrap">
+            <table class="acc zebra">
+              <thead id="usCreditHead"></thead>
+              <tbody id="usCreditBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -2391,32 +2993,90 @@ html[data-view="mobile"] .savebar {
           <span class="note" id="acNote" role="status"></span>
         </header>
         <div class="pad">
-          <div class="inline">
-            <label class="fld" style="min-width:210px"><span class="lb">客户端</span>
+          <div class="ac-form-bar">
+            <label class="fld"><span class="lb">客户端</span>
               <select id="acClient" aria-label="客户端"></select></label>
-            <label class="fld" style="min-width:280px"><span class="lb">网关地址</span>
+            <label class="fld"><span class="lb">网关地址</span>
               <input id="acBase" placeholder="留空 = 按当前访问地址推导"></label>
-            <label class="fld" style="min-width:190px"><span class="lb">默认模型</span>
+            <label class="fld"><span class="lb">默认模型</span>
               <input id="acModel" placeholder="可留空"></label>
-            <button type="button" id="btnAcGen">生成</button>
+            <button type="button" class="primary" id="btnAcGen">生成配置</button>
           </div>
           <div class="hint" style="margin-top:10px">
             只生成「路径 + 片段」，不写盘：面板常跑在远端或容器里，碰不到你浏览器所在机器的配置文件。
           </div>
         </div>
       </div>
-      <div id="acOut"></div>
+      <div id="acOut" class="ac-out-grid"></div>
+    </section>
+
+    <!-- 独立密钥管理页（AGY风格） -->
+    <section class="view" id="view-keys" hidden>
+      <div class="box">
+        <header>
+          <h3>主密钥（网关默认鉴权）</h3>
+          <span class="grow"></span>
+          <span class="note" id="keysModeNote">—</span>
+          <button type="button" class="xs" id="btnKeysReload">刷新</button>
+        </header>
+        <div class="pad" id="keysMasterBox">
+          <div class="empty">加载中…</div>
+        </div>
+      </div>
+      <div class="box" id="keysSubBox">
+        <header>
+          <h3>子密钥列表</h3>
+          <span class="grow"></span>
+          <span class="note" id="keysSubCount">0 个子密钥</span>
+        </header>
+        <div class="pad" style="border-bottom:1px solid var(--line-soft)">
+          <div class="keys-create-row">
+            <input id="keyNewName" placeholder="密钥名称（如：家庭电脑 / Claude Code）">
+            <input id="keyNewNote" placeholder="备注（可选）">
+            <button type="button" class="primary" id="btnKeyCreate">创建子密钥</button>
+          </div>
+        </div>
+        <div class="keys-grid" id="keysSubGrid"></div>
+      </div>
     </section>
 
     <section class="view" id="view-config" hidden>
       <form id="cfgForm">
-        <span class="vtabs" id="cfgRealmTabs">
-          <button type="button" data-realm="all" class="on">全部</button>
-          <button type="button" data-realm="cn">国内版</button>
-          <button type="button" data-realm="global">国际版</button>
-        </span>
+        <div class="cfg-bar">
+          <span class="desk-tab-sliders" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="vtabs" id="cfgCatTabs">
+              <button type="button" data-cat="base" class="on">基础与分域</button>
+              <button type="button" data-cat="sched">定时与扫描</button>
+              <button type="button" data-cat="pool">号池与风控</button>
+              <button type="button" data-cat="upstream">上游与思考</button>
+              <button type="button" data-cat="ops">日志与更新</button>
+              <button type="button" data-cat="all">全部</button>
+            </span>
+            <span class="tab-sep" aria-hidden="true"></span>
+            <span class="vtabs" id="cfgRealmTabs">
+              <button type="button" data-realm="all" class="on">全部域</button>
+              <button type="button" data-realm="cn">国内版</button>
+              <button type="button" data-realm="global">国际版</button>
+            </span>
+          </span>
+          <span class="mob-tab-sels">
+            <select id="cfgCatSel" aria-label="配置分组">
+              <option value="base" selected>基础与分域</option>
+              <option value="sched">定时与扫描</option>
+              <option value="pool">号池与风控</option>
+              <option value="upstream">上游与思考</option>
+              <option value="ops">日志与更新</option>
+              <option value="all">全部配置</option>
+            </select>
+            <select id="cfgRealmSel" aria-label="配置域">
+              <option value="all" selected>全部域</option>
+              <option value="cn">国内版</option>
+              <option value="global">国际版</option>
+            </select>
+          </span>
+        </div>
         <div class="note vtabs-note">切换以分域查看 / 编辑国内版与国际版的独立配置（域名 base 等），共享配置始终显示。</div>
-        <div class="box">
+        <div class="box" data-cfg-cat="base">
           <header><h3>服务</h3><span class="grow"></span><span class="note" id="cfgPath"></span></header>
           <div class="pad">
             <div class="grid2">
@@ -2437,7 +3097,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="pool">
           <header><h3>风控连坐暂停</h3><span class="grow"></span><span class="note" id="restrictNote" role="status"></span></header>
           <div class="pad">
             <div class="inline">
@@ -2447,7 +3107,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="base">
           <header><h3>分域配置（国内版 / 国际版）</h3></header>
           <div class="pad">
             <div class="grid2">
@@ -2468,7 +3128,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="ops">
           <header><h3>版本与更新</h3><span class="grow"></span><span class="note" id="updateNote" role="status">检查中…</span></header>
           <div class="pad">
             <div class="grid2">
@@ -2505,7 +3165,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="sched">
           <header><h3>定时任务</h3></header>
           <div class="pad">
             <div class="grid2">
@@ -2599,7 +3259,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="pool">
           <header><h3>账号池与流量治理</h3></header>
           <div class="pad">
             <div class="grid3">
@@ -2679,7 +3339,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="sched">
           <header><h3>主动额度扫描</h3></header>
           <div class="pad">
             <div class="hint" style="margin-bottom:8px">
@@ -2707,7 +3367,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="upstream">
           <header><h3>上游与高级</h3></header>
           <div class="pad">
             <div class="grid3">
@@ -2794,7 +3454,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="upstream">
           <header><h3>思考档位</h3></header>
           <div class="pad">
             <div class="switch"><span class="lb">启用思考档位策略</span>
@@ -2823,7 +3483,7 @@ html[data-view="mobile"] .savebar {
           </div>
         </div>
 
-        <div class="box">
+        <div class="box" data-cfg-cat="ops">
           <header><h3>日志</h3></header>
           <div class="pad">
             <div class="switch"><span class="lb">记录调用来源（客户端 IP / User-Agent）</span>
@@ -2925,19 +3585,19 @@ html[data-view="mobile"] .savebar {
             <table class="event-table">
               <thead>
                 <tr>
-                  <th style="min-width: 90px">时间</th>
-                  <th style="min-width: 180px">来源</th>
-                  <th style="min-width: 180px">模型</th>
-                  <th style="min-width: 75px">推理强度</th>
-                  <th style="min-width: 75px">结果</th>
-                  <th style="min-width: 90px">请求</th>
-                  <th style="min-width: 100px">延时</th>
-                  <th style="min-width: 85px">生成速度</th>
-                  <th style="min-width: 125px">Token</th>
-                  <th style="min-width: 115px">缓存</th>
-                  <th style="min-width: 140px">执行器</th>
-                  <th style="min-width: 110px">客户端 IP</th>
-                  <th style="min-width: 180px">用户代理</th>
+                  <th>时间</th>
+                  <th>来源</th>
+                  <th>模型</th>
+                  <th>推理强度</th>
+                  <th>结果</th>
+                  <th>请求</th>
+                  <th>延时</th>
+                  <th>生成速度</th>
+                  <th>Token</th>
+                  <th>缓存</th>
+                  <th>执行器</th>
+                  <th>客户端 IP</th>
+                  <th>用户代理</th>
                 </tr>
               </thead>
               <tbody id="eventTableBody">
@@ -3339,9 +3999,9 @@ html[data-view="mobile"] .savebar {
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.5h12"/><path d="M4.5 13.5V8.2M8 13.5V3.5M11.5 13.5v-3"/></svg>
     <span>用量</span>
   </button>
-  <button type="button" data-mob-view="taskscenter">
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M5.5 8.2 7.2 9.9l3.3-3.6"/></svg>
-    <span>任务</span>
+  <button type="button" data-mob-view="keys">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5.5" cy="7.5" r="2.7"/><path d="M7.7 9.5 13 14.2M10.8 12.2l1.8-1.8"/></svg>
+    <span>密钥</span>
   </button>
   <button type="button" data-mob-view="logs">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M5 5.5h6M5 8h6M5 10.5h3.5"/></svg>
