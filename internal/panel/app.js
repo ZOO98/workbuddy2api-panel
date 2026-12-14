@@ -644,29 +644,6 @@ function go(v) {
   }
   if (typeof installColResizers === 'function') installColResizers();
 
-/* ── 手机精简版可展开/收起操作栏绑定（账号操作 / 请求概览 / 筛选 / 错误操作 / 系统工具）── */
-function bindMobLiteToggle(btnId, targetIds, closedLabel, openLabel) {
-  const btn = $(btnId);
-  if (!btn) return;
-  btn.onclick = () => {
-    const isOpen = !btn.classList.contains('open');
-    btn.classList.toggle('open', isOpen);
-    btn.setAttribute('aria-expanded', String(isOpen));
-    btn.textContent = isOpen ? openLabel : closedLabel;
-    targetIds.forEach(tid => {
-      const el = $(tid);
-      if (el) el.classList.toggle('open', isOpen);
-    });
-  };
-}
-bindMobLiteToggle('btnAccOpsToggle', ['accOpsDrawer'], '展开操作 ▾', '收起操作 ▴');
-bindMobLiteToggle('btnMobEvStats', ['reqStats'], '概览 ▾', '概览 ▴');
-bindMobLiteToggle('btnMobEvFilter', ['eventsFilterBar', 'eventsActionsBar'], '筛选 ▾', '筛选 ▴');
-bindMobLiteToggle('btnMobErrTools', ['errOpsWrap'], '操作 ▾', '操作 ▴');
-bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
-if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
-  if (typeof loadEvents === 'function') loadEvents();
-};
 }
 document.querySelectorAll('.nav a').forEach(a => a.onclick = e => { if (!a.dataset.view) return; e.preventDefault(); go(a.dataset.view); history.replaceState(null, '', '#' + a.dataset.view); });
 document.querySelectorAll('#mobDock button').forEach(b => b.onclick = () => {
@@ -2151,6 +2128,7 @@ function renderErrorSummary(d) {
     tabBadge.hidden = unreadN <= 0;
   }
   const show = hideRead ? rows.filter(r => !isRead(r)) : rows;
+  if (typeof window !== 'undefined') window.__wbErrRows = show;
   $('errBody').innerHTML = show.length ? show.map(r =>
     '<tr class="' + (isRead(r) ? 'is-read ' : '') + (r.sev === 'bad' ? 'lv-e' : r.sev === 'warn' ? 'lv-w' : '') + '">' +
     '<td>' + esc(remarkLabel(r.account || '—')) + '</td>' +
@@ -3951,6 +3929,7 @@ function renderUsageDim() {
     realm: (d.by_realm || []).length,
   });
   $('usDimHead').innerHTML = usDimHead(usDim);
+  if (typeof window !== 'undefined') window.__wbUsDimRows = rows;
   $('usDimBody').innerHTML = rows.map(x => {
     const isAcct = usDim === 'account';
     const key = isAcct ? String(x.key || '').slice(0, 8) : x.key;
@@ -3984,6 +3963,7 @@ function renderCreditDim() {
   const empty = '暂无积分扣除记录；升级前仅含 Token 的历史不会伪造积分。';
   if (usCreditDim === 'model') {
     const models = d.credit_by_model || [];
+    if (typeof window !== 'undefined') window.__wbUsCreditRows = models;
     $('usCreditBody').innerHTML = models.map(row =>
       '<tr>' +
         '<td class="mark" aria-hidden="true"></td>' +
@@ -3998,6 +3978,7 @@ function renderCreditDim() {
     ).join('') || '<tr><td colspan="8" class="empty">' + empty + '</td></tr>';
   } else {
     const accounts = d.credit_by_account || [];
+    if (typeof window !== 'undefined') window.__wbUsCreditRows = accounts;
     $('usCreditBody').innerHTML = accounts.map(row => {
       const uid = String(row.key || '');
       const account = row.nickname || uid.slice(0, 8) || '—';
@@ -4140,6 +4121,7 @@ function renderUsageHours(series) {
   // 最新时段排最上面。后端 series 是「日桶升序 + 小时桶升序」两段拼接，简单 reverse
   // 对混合窗口会错序，直接按时间戳降序排，与输入顺序解耦。
   rows.sort((a, b) => parsePointTime(b) - parsePointTime(a));
+  if (typeof window !== 'undefined') window.__wbUsHourRows = rows;
   body.innerHTML = rows.map(p => {
     const tt = Number(p.total_tokens || 0);
     const cr = Number(p.credits || 0);
@@ -6577,14 +6559,34 @@ function renderEventContext(ctx) {
   return '<div class="ev-ctx">' + parts.join('') + '</div>';
 }
 
-// 事件行点击打开上下文弹窗。挂 tbody 一次，重渲染后照样有效。
+// 事件行点击打开完整请求明细 + 上下文弹窗。挂 tbody 一次，重渲染后照样有效。
 if ($('eventTableBody')) $('eventTableBody').onclick = ev => {
   const tr = ev.target.closest('tr[data-ev]');
   if (!tr) return;
   const e = eventRows[Number(tr.dataset.ev)] || {};
-  // 标题带上请求身份：弹窗遮住表格后，否则看不出打开的是哪一条。
   $('evCtxHint').textContent = [e.time ? fmtLocalDateTime(e.time) : '', e.path, e.model].filter(Boolean).join(' · ');
-  setHTML($('evCtxBody'), renderEventContext(e.context));
+  const cHit = Number(e.cache_hit_tokens || 0), cMiss = Number(e.cache_miss_tokens || 0), cTot = cHit + cMiss;
+  const cRate = cTot > 0 ? ((cHit / cTot) * 100).toFixed(1) + '%' : '—';
+  const durStr = ((e.duration_ms || 0) / 1000).toFixed(2) + 's' + (e.ttfb_ms ? '（首字 ' + (e.ttfb_ms / 1000).toFixed(2) + 's）' : '');
+  const tokStr = fmtTok(e.total_tokens || 0) + '（↑' + fmtTok(e.prompt_tokens || 0) + ' / ↓' + fmtTok(e.completion_tokens || 0) + (e.reasoning_tokens ? ' / 思考 ' + fmtTok(e.reasoning_tokens) : '') + '）';
+  const creditStr = e.credit_known && Number.isFinite(Number(e.credit)) ? Number(e.credit).toFixed(2) + ' 积分' : '—';
+  const pairs = [
+    ['时间', e.time ? fmtLocalDateTime(e.time) : '—'],
+    ['来源账号', e.account ? remarkLabel(e.account) : '—'],
+    ['域', e.realm === 'global' ? '国际版' : (e.realm ? '国内版' : '—')],
+    ['模型', typeof reqModelText === 'function' ? reqModelText(e) : (e.model || '—')],
+    ['状态', String(e.status || '—') + (e.ok || (e.status >= 200 && e.status < 300) ? ' 成功' : (e.status === 429 ? ' 限流' : ' 错误'))],
+    ['接口', (e.mode === 'stream' ? 'SSE ' : 'POST ') + (e.path || '/v1/chat/completions')],
+    ['耗时', durStr],
+    ['Token', tokStr],
+    ['缓存命中', cRate + (cTot > 0 ? '（命中 ' + fmtTok(cHit) + ' / 未命中 ' + fmtTok(cMiss) + '）' : '')],
+    ['扣除积分', creditStr],
+    ['客户端', (e.executor_type || deriveEventExecutor(e.user_agent)) + (e.client_ip ? ' · ' + e.client_ip : '')],
+  ];
+  const detHtml = '<div class="mob-det-list">' + pairs.map(([k, v]) =>
+    '<div class="mob-det-row"><span class="dk">' + esc(k) + '</span><span class="dv">' + esc(v) + '</span></div>'
+  ).join('') + '</div>';
+  setHTML($('evCtxBody'), detHtml + renderEventContext(e.context));
   $('evCtxVeil').classList.add('on');
 };
 if ($('btnEvCtxClose')) $('btnEvCtxClose').onclick = () => $('evCtxVeil').classList.remove('on');
@@ -8917,29 +8919,6 @@ function setUsageMainTab(tab) {
   syncUsageSubSelect();
   if (typeof installColResizers === 'function') installColResizers();
 
-/* ── 手机精简版可展开/收起操作栏绑定（账号操作 / 请求概览 / 筛选 / 错误操作 / 系统工具）── */
-function bindMobLiteToggle(btnId, targetIds, closedLabel, openLabel) {
-  const btn = $(btnId);
-  if (!btn) return;
-  btn.onclick = () => {
-    const isOpen = !btn.classList.contains('open');
-    btn.classList.toggle('open', isOpen);
-    btn.setAttribute('aria-expanded', String(isOpen));
-    btn.textContent = isOpen ? openLabel : closedLabel;
-    targetIds.forEach(tid => {
-      const el = $(tid);
-      if (el) el.classList.toggle('open', isOpen);
-    });
-  };
-}
-bindMobLiteToggle('btnAccOpsToggle', ['accOpsDrawer'], '展开操作 ▾', '收起操作 ▴');
-bindMobLiteToggle('btnMobEvStats', ['reqStats'], '概览 ▾', '概览 ▴');
-bindMobLiteToggle('btnMobEvFilter', ['eventsFilterBar', 'eventsActionsBar'], '筛选 ▾', '筛选 ▴');
-bindMobLiteToggle('btnMobErrTools', ['errOpsWrap'], '操作 ▾', '操作 ▴');
-bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
-if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
-  if (typeof loadEvents === 'function') loadEvents();
-};
 }
 if ($('usMainTabs')) $('usMainTabs').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-us]');
@@ -8996,29 +8975,6 @@ function setPkViewTab(tab) {
     applyPkDetailFilter();
     installColResizers();
 
-/* ── 手机精简版可展开/收起操作栏绑定（账号操作 / 请求概览 / 筛选 / 错误操作 / 系统工具）── */
-function bindMobLiteToggle(btnId, targetIds, closedLabel, openLabel) {
-  const btn = $(btnId);
-  if (!btn) return;
-  btn.onclick = () => {
-    const isOpen = !btn.classList.contains('open');
-    btn.classList.toggle('open', isOpen);
-    btn.setAttribute('aria-expanded', String(isOpen));
-    btn.textContent = isOpen ? openLabel : closedLabel;
-    targetIds.forEach(tid => {
-      const el = $(tid);
-      if (el) el.classList.toggle('open', isOpen);
-    });
-  };
-}
-bindMobLiteToggle('btnAccOpsToggle', ['accOpsDrawer'], '展开操作 ▾', '收起操作 ▴');
-bindMobLiteToggle('btnMobEvStats', ['reqStats'], '概览 ▾', '概览 ▴');
-bindMobLiteToggle('btnMobEvFilter', ['eventsFilterBar', 'eventsActionsBar'], '筛选 ▾', '筛选 ▴');
-bindMobLiteToggle('btnMobErrTools', ['errOpsWrap'], '操作 ▾', '操作 ▴');
-bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
-if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
-  if (typeof loadEvents === 'function') loadEvents();
-};
   }
 }
 if ($('pkViewTabs')) $('pkViewTabs').addEventListener('click', ev => {
@@ -9287,3 +9243,119 @@ bindMobLiteToggle('btnMobSysTools', ['sysOpsWrap'], '工具 ▾', '工具 ▴');
 if ($('btnMobEvRefresh')) $('btnMobEvRefresh').onclick = () => {
   if (typeof loadEvents === 'function') loadEvents();
 };
+
+/* ── 手机顶栏下拉菜单（电脑版 / 刷新 / 主题 / 退出 / 添加账号）── */
+(function initMobTopMenu() {
+  const btn = $('btnMobTopMenu'), menu = $('mobTopMenu');
+  if (!btn || !menu) return;
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.onclick = ev => {
+    ev.stopPropagation();
+    const next = menu.hidden;
+    menu.hidden = !next;
+    btn.setAttribute('aria-expanded', String(next));
+  };
+  menu.addEventListener('click', ev => {
+    const item = ev.target.closest('button[data-mact]');
+    if (!item) return;
+    close();
+    const map = { add: 'btnAdd', refresh: 'btnRefresh', view: 'btnViewMode', theme: 'btnTheme', logout: 'btnLogout' };
+    const target = $(map[item.dataset.mact]);
+    if (target) target.click();
+  });
+  document.addEventListener('click', ev => {
+    if (!menu.hidden && !menu.contains(ev.target) && ev.target !== btn) close();
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+})();
+
+/* ── 通用行明细弹窗（用量明细 / 按小时 / 扣除历史 / 错误汇总）── */
+function openMobDetailModal(title, sub, pairs) {
+  const veil = $('mobDetailVeil');
+  if (!veil) return;
+  if ($('mobDetailTitle')) $('mobDetailTitle').textContent = title || '记录详情';
+  if ($('mobDetailSub')) $('mobDetailSub').textContent = sub || '';
+  if ($('mobDetailBody')) {
+    setHTML($('mobDetailBody'), '<div class="mob-det-list">' + (pairs || []).map(([k, v, full]) =>
+      '<div class="mob-det-row' + (full ? ' full' : '') + '"><span class="dk">' + esc(k) + '</span><span class="dv">' + esc(v == null || v === '' ? '—' : String(v)) + '</span></div>'
+    ).join('') + '</div>');
+  }
+  veil.classList.add('on');
+}
+if ($('btnMobDetailClose')) $('btnMobDetailClose').onclick = () => $('mobDetailVeil').classList.remove('on');
+if ($('mobDetailVeil')) $('mobDetailVeil').onclick = ev => { if (ev.target === $('mobDetailVeil')) $('mobDetailVeil').classList.remove('on'); };
+
+if ($('usDimBody')) $('usDimBody').addEventListener('click', ev => {
+  const tr = ev.target.closest('tr');
+  if (!tr || !window.__wbUsDimRows) return;
+  const x = window.__wbUsDimRows[tr.sectionRowIndex];
+  if (!x) return;
+  const title = usDim === 'account' ? (remarkText(x.key, x.extra || String(x.key || '').slice(0, 8))) : String(x.key || '—');
+  const h = Number(x.cache_hit_tokens || 0), m = Number(x.cache_miss_tokens || 0);
+  const hitStr = (h + m) ? ((h / (h + m)) * 100).toFixed(1) + '%（命中 ' + fmtTok(h) + '）' : '—';
+  const pairs = [
+    [usDim === 'account' ? '账号' : (usDim === 'model' ? '模型' : '域'), title],
+    ...(usDim === 'account' ? [['账号 ID', x.key || '—'], ['域', x.realm === 'global' ? '国际版' : (x.realm || '—')]] : []),
+    ['请求数', fmtTok(x.requests) + (x.errors ? '（失败 ' + fmtTok(x.errors) + '）' : '')],
+    ['合计 Token', fmtTok(x.total_tokens)],
+    ['Prompt', fmtTok(x.prompt_tokens)],
+    ['Completion', fmtTok(x.completion_tokens)],
+    ['缓存命中率', hitStr],
+    ...(usDim === 'account' ? [['平均延迟', fmtMs(x.avg_latency_ms)], ['平均速率', fmtRate(x.avg_tokens_per_second)]] : []),
+  ];
+  openMobDetailModal('用量明细', title, pairs);
+});
+
+if ($('usHourBody')) $('usHourBody').addEventListener('click', ev => {
+  const tr = ev.target.closest('tr');
+  if (!tr || !window.__wbUsHourRows) return;
+  const p = window.__wbUsHourRows[tr.sectionRowIndex];
+  if (!p) return;
+  const tt = Number(p.total_tokens || 0), cr = Number(p.credits || 0);
+  openMobDetailModal('时段用量明细', usHourLabel(p), [
+    ['时段', usHourLabel(p)],
+    ['请求数', fmtTok(p.requests)],
+    ['Prompt', fmtTok(p.prompt_tokens)],
+    ['Completion', fmtTok(p.completion_tokens)],
+    ['合计 Token', fmtTok(p.total_tokens)],
+    ['扣除积分', cr ? fmtCredit(p.credits) : '—'],
+    ['Token / 积分', cr > 0 && tt > 0 ? fmtTok(tt / cr) : '—'],
+  ]);
+});
+
+if ($('usCreditBody')) $('usCreditBody').addEventListener('click', ev => {
+  const tr = ev.target.closest('tr');
+  if (!tr || !window.__wbUsCreditRows) return;
+  const r = window.__wbUsCreditRows[tr.sectionRowIndex];
+  if (!r) return;
+  const isModel = usCreditDim === 'model';
+  const title = isModel ? (r.key || '—') : remarkText(r.key, r.nickname || String(r.key || '').slice(0, 8));
+  const h = Number(r.cache_hit_tokens || 0), m = Number(r.cache_miss_tokens || 0);
+  const hitStr = (h + m) ? ((h / (h + m)) * 100).toFixed(1) + '%' : '—';
+  openMobDetailModal('积分扣除明细', title, [
+    [isModel ? '模型' : '账号', title],
+    ...(isModel ? [['积分倍率', fmtModelRate(r.rate)]] : [['域', r.realm || '—']]),
+    ['请求数', fmtTok(r.requests)],
+    ['扣除积分', fmtCredit(r.credits)],
+    ['有效样本 Token', fmtTok(r.credit_tokens)],
+    ['积分 / 1M Token', fmtCreditRatio(r.credits_per_1m_tokens, r.credit_samples, r.credit_tokens)],
+    ['缓存命中率', hitStr],
+  ]);
+});
+
+if ($('errBody')) $('errBody').addEventListener('click', ev => {
+  const tr = ev.target.closest('tr');
+  if (!tr || !window.__wbErrRows) return;
+  const r = window.__wbErrRows[tr.sectionRowIndex];
+  if (!r) return;
+  openMobDetailModal('错误详情', (r.kind || '') + ' · ' + (r.count || 0) + ' 次', [
+    ['账号', remarkLabel(r.account || '—')],
+    ['类型', r.kind || '—'],
+    ['上游码', r.code || '—'],
+    ['模型', r.model || '—'],
+    ['出现次数', String(r.count || 0)],
+    ['最近时间', r.last || '—'],
+    ['解除时刻', r.until || '—'],
+    ['完整样本', r.sample_full || r.sample || '—', true],
+  ]);
+});
