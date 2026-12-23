@@ -89,10 +89,9 @@ func GatewayHint(kind ErrKind, msg string, ctx HintContext) string {
 	case ErrSessionDead:
 		return "account session expired at upstream; the account is disabled until re-login"
 	case ErrHardCredit:
-		// 不能说「等签到恢复」：国际版账号**没有签到活动**（本网关日志：国际版签到
-		// 活动未开启，跳过），积分只能靠充值/订阅恢复。旧文案对 global 号的持有者
-		// 是一个永远不会兑现的承诺（issue #191 的延伸）。
-		return "account credits exhausted at upstream; CN accounts recover via the next daily check-in, global accounts need a top-up"
+		// 国际版签到活动 2026-12-16 起已开放（每日 25 积分），两域都能靠下一次签到
+		// 回血；其余缺口才靠充值/订阅（旧文案说 global 无签到活动，已过期）。
+		return "account credits exhausted at upstream; recover via the next daily check-in (when its reward is active) or top up"
 	case ErrUpstreamBusy:
 		// 11134 供应商过载：同属容量信号，但不是排队——换个模型是有效出路，说「队列满」
 		// 会把人引去查排队。
@@ -208,6 +207,11 @@ var frameRequestCodes = []struct {
 // （IsModelRateLimit 对帧 JSON 直接命中）优先；其余取帧内 error.message 走
 // Classify（请求级 400 口径）。判不出 → ErrNone（无 hint）。
 func FrameKind(payload string) ErrKind {
+	// 网关自己补的断流帧（StreamInterruptedPayload）：不是上游错误，不参与账号处罚，
+	// 也不能被 message 关键字误判成某类上游错误。
+	if payload == StreamInterruptedPayload {
+		return ErrNone
+	}
 	if IsModelRateLimit(payload) {
 		return ErrSoftRate
 	}
@@ -246,6 +250,11 @@ func FrameKind(payload string) ErrKind {
 // isModelParamInvalid 上游 11133 body 判定（code 11133 / extError.code=
 // model_param_invalid / msg 文案家族）。子串口径：hint 是补充说明非权威分类，
 // 宁宽勿漏。
+// IsModelParamInvalid 导出 11133 model_param_invalid 家族的 body 判定：11103（后端未启用）
+// 等也归 ErrModelParamInvalid，但只有 11133 家族已知会偶发（见 server 的 11133 同号重试），
+// 调用方用本函数区分「偶发可重试」与「确定性参数拒绝」。
+func IsModelParamInvalid(body string) bool { return isModelParamInvalid(body) }
+
 func isModelParamInvalid(body string) bool {
 	lower := strings.ToLower(body)
 	return codeMarker(lower, "11133") ||

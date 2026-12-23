@@ -178,21 +178,22 @@ func (c *Client) fetchGlobalModelsOnce(a *auth.Auth) (names []string, infos []Mo
 		return names, infos
 	}
 	if !c.globalModels.lastFail.IsZero() && time.Since(c.globalModels.lastFail) < globalModelsFailCooldown {
-		// 负缓存冷却期内：避免反复打上游，直接按失败处理（无静态回落）。
+		// 负缓存冷却期内：不打上游；有上次成功快照就沿用（失败回退），没有才 nil。
+		names, infos := c.globalModels.names, c.globalModels.infos
 		c.globalModels.Unlock()
-		return nil, nil
+		return names, infos
 	}
 	c.globalModels.Unlock()
 
 	names, infos, efforts, defaults, source, err := c.probeGlobalModels(a)
 	if err != nil || len(names) == 0 {
-		// 探测失败：负缓存 + 返回 nil（effort 桶不写，prepareBody 走 globalEffortMap 静态兜底）。
+		// 探测失败：负缓存；不清空上次成功快照（失败回退，别再让 global 模型表
+		// 整段消失），有快照就沿用。
 		c.globalModels.Lock()
 		c.globalModels.lastFail = time.Now()
-		c.globalModels.names = nil
-		c.globalModels.infos = nil
+		staleNames, staleInfos := c.globalModels.names, c.globalModels.infos
 		c.globalModels.Unlock()
-		return nil, nil
+		return staleNames, staleInfos
 	}
 	// global 域 effort 能力：探测下发的 supportedEfforts/defaultEffort 权威写入 global 桶
 	// （raw remote，不并入静态表——静态兜底在 prepareBody 的 globalEffortMap 与
@@ -208,7 +209,10 @@ func (c *Client) fetchGlobalModelsOnce(a *auth.Auth) (names []string, infos []Mo
 	seen := make(map[string]bool, len(names))
 	merged := make([]string, 0, len(names))
 	for _, id := range names {
-		if id == "" || seen[id] {
+		// 媒体/非对话条目不得进对话名单。企业端点窄表只给 id（没有 tags），
+		// nonChatModel 按 tags 判不出来；按已知媒体模型表兜底——否则已下架的
+		// gpt-image-2.5-sunburst 这类「目录还列着、实调 14401」的模型会漏进 /v1/models。
+		if !visibleChatModelID(id) || seen[id] {
 			continue
 		}
 		seen[id] = true
@@ -223,6 +227,14 @@ func (c *Client) fetchGlobalModelsOnce(a *auth.Auth) (names []string, infos []Mo
 	c.globalModels.source = source
 	c.globalModels.Unlock()
 	return merged, infos
+}
+
+// visibleChatModelID 报告 id 能否作为对话模型进 global 的 /v1/models 名单。
+// 企业端点窄表只有 id 没有 tags，nonChatModel 判不出来，按已知媒体模型表兜底：
+// 已下架/只在他域有路由的出图出视频模型不能混进对话名单（实测 14401/14407）。
+func visibleChatModelID(id string) bool {
+	id = strings.TrimSpace(id)
+	return id != "" && !nonChatModel(id, 0, nil) && !knownMediaModel(id)
 }
 
 // desktopProbeUA /v3/config 第三路（桌面端形态）探测用的 UA。

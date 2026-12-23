@@ -44,6 +44,7 @@
   --bad: #f87171;
   --bad-soft: rgba(248, 113, 113, .13);
   --err: #f87171;
+  --heat-gray: #94a3b8;
   --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.65);
   --radius: 12px;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Microsoft YaHei", monospace;
@@ -76,6 +77,7 @@
   --bad: #dc2626;
   --bad-soft: rgba(220, 38, 38, .095);
   --err: #dc2626;
+  --heat-gray: #64748b;
   --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .09);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -460,6 +462,12 @@ label.fld > .hint { display: block; font-size: 11.5px; color: var(--ink-3); marg
 .acc tbody tr.off .mark i { background: var(--bad); }
 .acc.md .mark { display: none; }
 .acc .c-acts { width: 1px; white-space: nowrap; }
+/* 账号池多选列与选择条：只限账号池这张表——table.acc 还被模型规则 / 模型限制 / 代理表复用。
+   .sel-bar 平时带 hidden，而 display:flex 会盖掉 UA 的 display:none，所以显式再关一次。 */
+#view-accounts .acc .sel { width: 30px; min-width: 30px; padding: 0 0 0 12px; text-align: center; }
+#view-accounts .acc tbody tr.sel-on { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+#view-accounts .sel-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px 0; }
+#view-accounts .sel-bar[hidden] { display: none; }
 .acc .efs { min-width: 150px; }
 .acc .efs .tag { margin: 1px 0; }
 .acc.md { min-width: 700px; }
@@ -484,6 +492,16 @@ label.fld > .hint { display: block; font-size: 11.5px; color: var(--ink-3); marg
 .who .id { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc.md .who .nm { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .acc.md .who .nm .mid { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.acc.md .who .nm .mid-copy {
+  position: relative;
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px;
+  background: transparent; color: var(--ink-3); cursor: pointer;
+}
+/* 命中区外扩到 28×28：左右各 3px 落在 .nm 的 6px gap 里，不遮挡模型 ID 文本。 */
+.acc.md .who .nm .mid-copy::after { content: ''; position: absolute; inset: -3px; }
+.acc.md .who .nm .mid-copy:hover { color: var(--accent); background: var(--accent-soft); }
+.acc.md .who .nm .mid-copy svg { width: 14px; height: 14px; display: block; }
 .realm-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font: 600 10px/1.2 var(--sans); color: var(--global); background: var(--global-soft); border: 1px solid color-mix(in srgb, var(--global) 28%, transparent); white-space: nowrap; vertical-align: middle; }
 .realm-row { display: flex; align-items: center; gap: 14px; padding: 4px 0 10px; }
 .realm-opt { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
@@ -727,37 +745,66 @@ legend { font-size: 12px; color: var(--ink-3); font-weight: 600; padding-bottom:
   .pk-sub th, .pk-sub td { padding: 6px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
   .pk-sub th { font-size: 11px; color: var(--ink-3); font-weight: 600; }
   .pk-sub tr:last-child td { border-bottom: none; }
-  .pk-expiry-chart { max-height: 260px; overflow-y: auto; overflow-x: hidden;
-    scrollbar-gutter: stable; scrollbar-width: thin; padding-right: 10px;
-    overscroll-behavior: contain; }
-  .pk-expiry-hdr { display: grid; grid-template-columns: 64px minmax(80px, 1fr) 72px;
-    align-items: center; gap: 9px; margin-bottom: 4px; color: var(--ink-3); font-size: 11px; }
-  .pk-expiry-hdr > b { text-align: right; font-weight: 600; }
-  .pk-expiry-row { display: block; padding-right: 2px; }
-  .pk-expiry-row > summary { display: grid; grid-template-columns: 64px minmax(80px, 1fr) 72px;
-    align-items: center; gap: 9px; min-height: 30px; cursor: pointer; list-style: none; outline-offset: 2px; }
-  .pk-expiry-row > summary::-webkit-details-marker { display: none; }
-  .pk-expiry-row > summary > span { color: var(--ink-3); font-size: 11.5px; }
-  .pk-expiry-row > summary > b { text-align: right; font: 600 11.5px var(--mono);
-    font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .pk-expiry-detail { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 7px 6px;
-    padding-left: 8px; border-left: 2px solid var(--line-soft); }
-  .pk-expiry-detail > div { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
-  .pk-expiry-detail i { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 8px; }
-  .pk-expiry-detail b { font: 600 11.5px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
-  .pk-expiry-detail span { color: var(--ink-3); }
-  .pk-expiry-track { display: flex; align-items: stretch; gap: 2px; height: 9px;
-    border-radius: 5px; background: var(--surface-2); overflow: hidden; }
-  .pk-expiry-seg { display: block; min-width: 3px; height: 100%; cursor: default;
-    background: var(--seg-color, var(--accent)); transition: filter .15s, transform .15s; }
-  .pk-expiry-seg:hover { filter: brightness(1.12); transform: scaleY(1.35); }
-  .pk-expiry-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 8px;
-    color: var(--ink-3); font-size: 11px; }
-  .pk-expiry-legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .pk-expiry-legend i { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 9px; }
-  .pk-expiry-foot { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line-soft);
-    color: var(--ink-3); font-size: 11px; }
   .pk-expiry-empty { padding: 22px 0; text-align: center; color: var(--ink-3); font-size: 12px; }
+  /* 到期分布：账号 × 剩余天数矩阵。行 = 账号，列 = 剩余天数，格子 = 到期积分。 */
+  .pk-mx-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--line-soft);
+    border-radius: 10px; background: var(--surface-2); overscroll-behavior: contain; }
+  table.pk-mx { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 11.5px; }
+  .pk-mx th, .pk-mx td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft);
+    text-align: center; white-space: nowrap; }
+  .pk-mx thead th { color: var(--ink-3); font: 600 11px var(--mono); background: var(--surface-2); }
+  .pk-mx thead th { position: sticky; top: 0; z-index: 1; }
+  .pk-mx thead th.mx-group { color: var(--ink-2); font: 600 11px var(--sans); letter-spacing: .02em;
+    border-bottom-color: var(--line); }
+  .pk-mx tbody tr[data-uid]:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+  .pk-mx .mx-name { position: sticky; left: 0; z-index: 1; text-align: left; color: var(--ink-2);
+    font-weight: 550; max-width: 190px; overflow: hidden; text-overflow: ellipsis;
+    background: var(--surface-2); }
+  .pk-mx thead th.mx-name { z-index: 2; }
+  .pk-mx .mx-name i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+  .pk-mx td.mx-cell { font-variant-numeric: tabular-nums; color: var(--ink); cursor: default; }
+  .pk-mx td.mx-zero { color: var(--ink-3); }
+  .pk-mx .mx-sum { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums;
+    border-left: 1px solid var(--line); }
+  .pk-mx tfoot th, .pk-mx tfoot td { border-top: 1px solid var(--line); border-bottom: none;
+    color: var(--ink-3); font-weight: 600; }
+  .pk-mx tfoot .mx-name { color: var(--ink-3); }
+  .pk-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+  .pk-lg { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px;
+    border: 1px solid var(--line-soft); border-radius: 8px; background: var(--surface-2);
+    color: var(--ink-2); font: 500 11.5px var(--sans); cursor: pointer; }
+  .pk-lg:hover { border-color: var(--accent); color: var(--ink); }
+  .pk-lg i { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 9px; }
+  .pk-lg.off { opacity: .42; border-style: dashed; }
+  .pk-lg.off span { text-decoration: line-through; }
+  .pk-lg-reset { border: 1px dashed var(--line); background: transparent; color: var(--ink-3);
+    border-radius: 8px; padding: 4px 9px; font: 500 11.5px var(--sans); cursor: pointer; }
+  .pk-lg-reset:hover { color: var(--accent); border-color: var(--accent); }
+  /* 高亮态：命中账号全亮，其余退到背景；无高亮时不做任何降权。 */
+  #pkExpiry.hl [data-uid] { opacity: .14; }
+  #pkExpiry.hl [data-uid].on { opacity: 1; }
+  #pkExpiry [data-uid] { transition: opacity .12s; }
+  .pk-tip { position: fixed; z-index: 120; max-width: min(460px, calc(100vw - 24px)); pointer-events: none;
+    background: var(--raise); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; box-shadow: var(--shadow); font-size: 11.5px; line-height: 1.55; }
+  .pk-tip .tip-h { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .pk-tip .tip-h i { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 8px; }
+  .pk-tip .tip-v { margin-top: 2px; font: 650 12.5px var(--mono); font-variant-numeric: tabular-nums; }
+  .pk-tip .tip-s { color: var(--ink-3); font-size: 11px; overflow-wrap: anywhere; }
+  .pk-tip .tip-list { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line-soft);
+    display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+  .pk-tip .tip-row { display: flex; align-items: baseline; gap: 8px; }
+  .pk-tip .tip-row b { flex: 0 0 var(--tip-num-w, 2ch); text-align: right; font: 650 11px var(--mono); font-variant-numeric: tabular-nums; }
+  .pk-tip .tip-row .tip-src { flex: 1 1 auto; min-width: 0; color: var(--ink-3); overflow-wrap: anywhere; }
+  .pk-tip .tip-row .tip-at { flex: 0 0 auto; text-align: right; white-space: nowrap; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .pk-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pk-pill { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px;
+    border: 1px solid var(--line-soft); border-radius: 8px; background: var(--surface-2);
+    color: var(--ink-3); font-size: 11.5px; white-space: nowrap; }
+  .pk-pill b { color: var(--ink); font: 650 12.5px var(--mono); font-variant-numeric: tabular-nums; }
+  .pk-pill.warn b { color: var(--warn); }
+  .pk-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft);
+    color: var(--ink-3); font-size: 11px; }
   .pk-group-summary td { padding: 7px 12px; background: var(--surface-2); }
   .pk-group-toggle { width: 100%; padding: 4px 0; border: 0; background: transparent;
     color: var(--ink-2); text-align: left; }
@@ -921,10 +968,16 @@ legend { font-size: 12px; color: var(--ink-3); font-weight: 600; padding-bottom:
    （第 4 列「操作」曾因此整列消失，#309），列数变了这里也要跟着改。 */
 #view-modelrules .tbl-wrap { overflow-x: clip; }
 #view-modelrules table.acc { min-width: 0; table-layout: fixed; }
-#view-modelrules table.acc th:nth-child(1) { width: 38%; }
-#view-modelrules table.acc th:nth-child(2) { width: 12%; }
-#view-modelrules table.acc th:nth-child(3) { width: 32%; }
-#view-modelrules table.acc th:nth-child(4) { width: 18%; }
+#view-modelrules table.acc th:nth-child(1) { width: 24%; }
+#view-modelrules table.acc th:nth-child(2) { width: 20%; }
+#view-modelrules table.acc th:nth-child(3) { width: 11%; }
+#view-modelrules table.acc th:nth-child(4) { width: 9%; }
+#view-modelrules table.acc th:nth-child(5) { width: 17%; }
+#view-modelrules table.acc th:nth-child(6) { width: 19%; }
+/* 到期列头的 −/+ 与头部「自动」控件：沿用 xs 观感但再压一档，避免挤占固定列宽。 */
+#view-modelrules #mrExpHead button.xs { height: 20px; padding: 0 5px; font-size: 11px; margin: 0 2px; }
+#view-modelrules #mrAutoMode { height: 26px; padding: 0 6px; font-size: 12px; }
+#view-modelrules #mrExecBtn { height: 26px; padding: 0 9px; font-size: 12px; }
 
 #view-modelrules table.acc .who { min-width: 0; max-width: none; }
 #view-modelrules table.acc .who .nm,
@@ -1122,11 +1175,17 @@ details.box > summary.box-sum .note { color: var(--ink-3); font-size: 12px; }
   .uschart-hd .sw-p { background: var(--accent); }
   .uschart-hd .sw-c { background: var(--ok); }
   .uschart-hd .sw-hit { background: var(--warn); }
+  .uschart-hd .sw-spd { background: var(--accent); }
   /* 均值是虚线参考线：色块用同色虚纹，和实线的「缓存命中率」一眼可分。 */
   .uschart-hd .sw-t { background: repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 6px); }
   /* 缓存命中率曲线（右轴 0-100%）：折线 + 每个数据点一个圆点。 */
   .uschart-body .hitline { fill: none; stroke: var(--warn); stroke-width: 1.6; }
   .uschart-body .hitdot { fill: var(--warn); }
+  /* 吐字速率折线：独立一张图，主色实线 + 小圆点（悬停看该桶明细）。 */
+  .uschart-body .speedline { fill: none; stroke: var(--accent); stroke-width: 1.8; opacity: .9; }
+  .uschart-body .speeddot { fill: var(--accent); opacity: .85; }
+  /* 空档虚线：该小时无非流式速率样本，只连端点、不冒充实测值。 */
+  .uschart-body .speedgap { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .4; }
   .uschart-body { padding: 8px 10px 4px; }
   .uschart-body svg { display: block; width: 100%; height: auto; }
   .uschart-body .ax { stroke: var(--line); stroke-width: 1; }
@@ -1726,6 +1785,34 @@ html[data-view="mobile"] .acc-cards {
 }
 .acc-card:hover {
   border-color: rgba(37, 99, 235, .28);
+}
+.acc-card.sel-on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.acc-card-sel {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.acc-inflight-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font: 600 10.5px/1.25 var(--mono);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.acc-inflight-badge.full {
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  background: var(--bad-soft);
 }
 .acc-card.mode-keepalive {
   background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
@@ -2980,7 +3067,7 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
       <button class="icon ghost view-toggle-btn" id="btnViewMode" type="button" title="切换手机版 / 电脑版" aria-label="切换手机版或电脑版">
         <svg class="ri-ico" id="icoViewMode" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4V20H17V4H7ZM6 2H18C18.5523 2 19 2.44772 19 3V21C19 21.5523 18.5523 22 18 22H6C5.44772 22 5 21.5523 5 21V3C5 2.44772 5.44772 2 6 2ZM12 17C12.5523 17 13 17.4477 13 18C13 18.5523 12.5523 19 12 19C11.4477 19 11 18.5523 11 18C11 17.4477 11.4477 17 12 17Z"/></svg>
       </button>
-      <button class="icon ghost" id="btnTheme" title="切换明暗（浅色 / 深色）" aria-label="切换主题">
+      <button class="icon ghost" id="btnTheme" title="当前：跟随系统，点击切换（跟随系统 → 浅色 → 深色）" aria-label="切换主题">
         <svg id="icoTheme" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/></svg>
       </button>
       <button class="icon ghost" id="btnRefresh" title="刷新" aria-label="刷新">
@@ -3069,7 +3156,7 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
       <details class="box exp-box">
         <summary class="box-sum">
           <span class="sum-chev" aria-hidden="true">▸</span>
-          <h3>积分到期提醒 <span class="hint">按自然日聚合 · 日均需耗 = 该日到期积分 ÷ 距到期天数 · 上游按失效时刻先后自动优先扣减（FEFO） · 禁用 / 暂停号单列，不计入合计</span></h3>
+          <h3>积分到期提醒 <span class="hint">按自然日聚合 · 日均需耗 = 该日到期积分 ÷ 距到期天数 · 上游按失效时刻先后自动优先扣减（FEFO） · 可用 / 已暂停 / 已禁用三档：暂停号居中、仍计入合计；禁用号垫底、不计入合计</span></h3>
           <span class="grow"></span>
           <span class="note" id="expNote"></span>
         </summary>
@@ -3128,13 +3215,25 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
             <button class="xs" id="btnTravelAll">旅行巡检</button>
             <button class="xs" id="btnActivityAll">活跃上报</button>
             <button class="xs" id="btnKeepaliveAll">全部保活</button>
+            <button class="xs" id="btnTokenUnit" title="切换用量数字的计量单位：英文缩写（k/m/b）或中文数量级（万/亿/万亿/亿亿）。只影响显示，不影响数据。">单位：英文</button>
           </div>
         </header>
+        <!-- 多选批量：只在勾选了账号时出现。作用域是勾选集合（跨筛选保留），
+             与「组内批量」（按当前分组）不是一回事，文案各自写明。 -->
+        <div id="accSelBar" class="sel-bar" hidden>
+          <span id="accSelCnt" class="note">已选 0 个</span>
+          <button class="xs" type="button" data-sact="all" title="全选或取消全选当前筛选视图中的账号">全选视图</button>
+          <button class="xs" type="button" data-sact="pause" title="把勾选的账号移出选号候选；签到 / 保活 / 余额刷新照常">暂停选号</button>
+          <button class="xs" type="button" data-sact="resume" title="把勾选的账号放回选号候选">恢复选号</button>
+          <button class="xs" type="button" data-sact="keep" title="把整池里其余账号全部暂停，只留勾选的号参与选号（会二次确认）">只留已选，其余暂停</button>
+          <button class="xs ghost" type="button" data-sact="clear">取消选择</button>
+        </div>
         <div class="acc-cards" id="accCards"></div>
         <div class="tbl-wrap acc-legacy-wrap">
         <table class="acc">
           <thead><tr>
             <th class="mark" aria-hidden="true"></th>
+            <th class="sel"><input type="checkbox" id="accSelAll" aria-label="全选当前视图"></th>
             <th>账号</th><th>状态</th><th>积分</th>
             <th>成功 / 失败</th><th>在途</th><th>用量</th><th>最近成功</th><th class="c-acts"></th>
           </tr></thead>
@@ -3421,7 +3520,8 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
         <header>
           <h3>积分到期分布</h3>
           <span class="grow"></span>
-          <span class="note">按批次到期日聚合，颜色区分账号</span>
+          <span class="note">账号 × 剩余天数矩阵，颜色区分账号</span>
+          <span class="seg" id="pkExpiryRealm" role="group" aria-label="账号域筛选"></span>
         </header>
         <div class="pad"><div id="pkExpiry"></div></div>
       </div>
@@ -3467,9 +3567,20 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
               <span class="lb">Token 时序</span>
               <span class="note" id="usChartNote">—</span>
               <span class="grow"></span>
-              <span class="legend"><i class="sw sw-p"></i>prompt<i class="sw sw-c"></i>completion<span class="sep"></span><i class="sw sw-hit"></i>缓存命中率<i class="sw sw-t"></i>均值</span>
+              <span class="legend"><i class="sw sw-p"></i>prompt 输入<i class="sw sw-c"></i>completion 输出<span class="sep"></span><i class="sw sw-hit"></i>缓存命中率<i class="sw sw-t"></i>均值</span>
             </div>
             <div id="usChart" class="uschart-body"></div>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="uschart">
+            <div class="uschart-hd">
+              <span class="lb">吐字速率 时序</span>
+              <span class="note" id="usSpeedNote">—</span>
+              <span class="grow"></span>
+              <span class="legend"><i class="sw sw-spd"></i>吐字速率 (tok/s)<span class="sep"></span><i class="sw sw-t"></i>均值</span>
+            </div>
+            <div id="usSpeedChart" class="uschart-body"></div>
           </div>
         </div>
       </div>
@@ -3571,11 +3682,21 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
             <h3>账号</h3>
             <span class="grow"></span>
             <span class="note" id="mrAccNote"></span>
+            <span class="note" title="自动档在每轮账号快照刷新后按到期同步规则；切换本身不立即执行">自动</span>
+            <select id="mrAutoMode" class="xs" title="关 = 不自动；仅挂载 = 只给无到期号挂满规则；执行 = 双向同步">
+              <option value="off">关</option>
+              <option value="mount">仅挂载</option>
+              <option value="exec">执行</option>
+            </select>
+            <button class="xs" id="mrExecBtn" type="button" title="立即同步一次：N 日内有到期的号去勾规则、无到期的号挂满全部规则">执行</button>
           </header>
           <div class="tbl-wrap">
             <table class="acc">
               <thead><tr>
-                <th>账号</th><th class="num">积分</th><th>已挂规则</th><th class="num">操作</th>
+                <th>账号</th>
+                <th id="mrStatusHead" title="可用且无气泡状态 0 个，其中已挂规则 0 个，可用未挂规则 0 个">账号状态</th>
+                <th class="num" id="mrExpHead" title="N 个自然日（含今天）内到期的积分子集"><button class="xs" id="mrExpMinus" type="button" title="少一天">−</button><span id="mrExpLabel">7 日到期</span><button class="xs" id="mrExpPlus" type="button" title="多一天">+</button></th>
+                <th class="num">积分</th><th>已挂规则</th><th class="num">操作</th>
               </tr></thead>
               <tbody id="mrAccBody"></tbody>
             </table>
@@ -3782,12 +3903,17 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
                 <button type="button" id="btnEye">显示</button></div>
                 <span class="hint">立即生效（含面板自身）</span></label>
             </div>
+            <div class="grid2">
+              <label class="fld"><span class="lb">面板访问路径</span>
+                <input name="panel_path" placeholder="/panel">
+                <span class="hint">自定义面板前缀（以 <code>/</code> 开头，仅字母/数字/<code>_</code>/<code>-</code>，不能占用 <code>/v1</code>、<code>/admin</code> 等既有路由）；留空回落 <code>/panel</code>，改动需重启进程</span></label>
+              <label class="fld"><span class="lb">面板自动刷新间隔（秒）</span>
+                <input name="poll_interval_sec" type="number" placeholder="0">
+                <span class="hint">0 = 缺省 5 秒；负数 = 关闭自动刷新（仅手动更新）。页面切到后台时自动暂停；改动需重启进程</span></label>
+            </div>
             <label class="fld"><span class="lb">单账号明细默认展示条数</span>
               <input name="package_detail_limit" type="number" min="1" placeholder="5">
               <span class="hint">积分构成页按最早到期展示，其余未用完包聚合</span></label>
-            <label class="fld"><span class="lb">面板自动刷新间隔（秒）</span>
-              <input name="poll_interval_sec" type="number" placeholder="0">
-              <span class="hint">0 = 缺省 5 秒；负数 = 关闭自动刷新（仅手动更新）。页面切到后台时自动暂停。</span></label>
           </div>
         </div>
 
@@ -3840,10 +3966,10 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
             <div class="grid2" style="margin-top:8px">
               <label class="fld"><span class="lb">更新代理</span>
                 <input name="update_proxy" placeholder="socks5://127.0.0.1:1080">
-                <span class="hint">空 = 不显式设置。支持 http / https / socks5。</span></label>
+                <span class="hint">空 = 不显式设置。支持 http / https / socks5。留空保存即清掉。</span></label>
               <label class="fld"><span class="lb">资产下载镜像前缀</span>
                 <input name="update_mirror" placeholder="https://ghfast.top/">
-                <span class="hint">只代理资产下载；版本元数据与 sha256 校验仍直连 GitHub。</span></label>
+                <span class="hint">只代理资产下载；版本元数据与 sha256 校验仍直连 GitHub。留空保存即清掉。</span></label>
             </div>
             <label class="switch" style="margin-top:2px"><span class="lb">沿用环境变量代理</span>
               <input type="checkbox" name="update_proxy_from_env"></label>
@@ -4004,9 +4130,11 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
               <label class="fld"><span class="lb">连败降权上限</span>
                 <input name="degrade_cooldown_max" placeholder="2h"></label>
               <label class="fld"><span class="lb">闲置补偿 / 小时</span>
-                <input name="idle_weight_per_hour" type="number" step="0.1" placeholder="0.5"></label>
+                <input name="idle_weight_per_hour" type="number" step="0.1" placeholder="0.5">
+                <span class="hint">填 0 会回落到默认 0.5（不允许关闭）</span></label>
               <label class="fld"><span class="lb">闲置补偿上限</span>
-                <input name="idle_weight_max" type="number" step="0.1" placeholder="5"></label>
+                <input name="idle_weight_max" type="number" step="0.1" placeholder="5">
+                <span class="hint">填 0 会回落到默认 5（不允许关闭）</span></label>
             </div>
             <div class="grid3">
               <label class="fld"><span class="lb">成本探索窗口</span>
@@ -4036,6 +4164,21 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
             </div>
             <div class="switch"><span class="lb">快过期积分优先</span>
               <input type="checkbox" name="prefer_expiring"></div>
+            <div class="switch"><span class="lb">到期积分优先清仓（硬路由）</span>
+              <input type="checkbox" name="expiring_today_first"></div>
+            <label class="fld" style="max-width:340px"><span class="lb">清仓窗口（含今天）</span>
+              <select name="expiring_first_days">
+                <option value="1">仅今日（1 天，默认）</option>
+                <option value="2">今日 + 明日（2 天）</option>
+                <option value="3">今日起 3 天</option>
+                <option value="4">今日起 4 天</option>
+                <option value="5">今日起 5 天</option>
+                <option value="6">今日起 6 天</option>
+                <option value="7">今日起 7 天</option>
+              </select>
+              <span class="hint">窗口内的到期批次参与硬路由，仅在开关开启时生效；保存即热生效</span>
+            </label>
+            <div class="hint" style="margin-top:-2px">开启后若窗口内存在到期积分，所有请求优先打到窗口内到期批次最早的账号，该账号窗口桶扣完后自动切下一个窗口内到期账号（单号在途满则溢出到下一个），窗口内全部烧完自动恢复普通路由。期间绕过会话粘性并忽略保留积分/积分保底（允许烧穿），禁用/暂停/冷却/模型规则/在途上限/当日积分预算仍生效；保存即热生效。</div>
           </div>
         </div>
 
@@ -4135,10 +4278,25 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
                 <option value="all">all — 所有消息角色（会改写 user / assistant / tool 原文）</option>
               </select>
               <span class="hint">指纹脱敏总开关打开时生效。identity 只改身份消息，用户数据原样透传；all 会改写 user / assistant / tool 历史里的同名文本，等于篡改用户原文（复述原文、代码里的标识符都会变），只在确实撞 11-128 时才用。</span></label>
+            <div class="switch"><span class="lb">出站 Prompt 双向脱敏</span>
+              <input type="checkbox" name="redact_enabled"></div>
+            <div class="grid2">
+              <label class="fld"><span class="lb">脱敏词</span>
+                <input name="redact_words" placeholder="AcmeCorp, 张三"></label>
+              <label class="fld"><span class="lb">从不脱敏</span>
+                <input name="redact_allow" placeholder="support@acme.com"></label>
+            </div>
+            <div class="hint">开启后，发给上游的 messages 里匹配到的 API key / 私钥 / JWT / Bearer / 口令赋值与上面的脱敏词会换成 <code>{{KIND_xxxxxxxx}}</code> 占位符；回复（流式与非流式）里的占位符再换回原值，客户端读到的始终是真值。原值只在网关内存里，不落盘不进日志；同值恒定同占位符。保存即热生效，只作用于 chat 的 messages（不动工具定义与其它端点）。</div>
             <div class="switch"><span class="lb">嵌入端点 /v1/embeddings</span>
               <input type="checkbox" name="embeddings_enabled"></div>
             <div class="hint">实验特性，默认关闭。上游嵌入模型与对话模型是两套注册表，实测只有 <code>bge-m3</code>（1024 维）可用；
               关闭时端点仍在但回 403 <code>embeddings_disabled</code>。改动即时生效。</div>
+            <div class="switch"><span class="lb">语音合成 /v1/audio/speech（TTS）</span>
+              <input type="checkbox" name="tts_enabled"></div>
+            <div class="switch"><span class="lb">语音识别 /v1/audio/transcriptions（ASR）</span>
+              <input type="checkbox" name="asr_enabled"></div>
+            <div class="hint">实验特性，默认关闭。关闭时端点仍在但回 403 <code>tts_disabled</code> / <code>asr_disabled</code>；
+              保存即热生效，打开后仍受上游账号权限限制。只出 <code>wav</code> / <code>pcm</code>，ASR 音频上限 3MB、须带容器头。</div>
             <div class="switch"><span class="lb">混元 3D 生成 /v1/3d/*</span>
               <input type="checkbox" name="three_d_enabled"></div>
             <div class="hint">实验特性，默认关闭。关闭时端点回 403 <code>three_d_disabled</code>，MCP 的
@@ -4148,6 +4306,12 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
               该敏感字段不在本页面表单里，保存面板配置后热生效。只有自动签发不可用或已关闭、且没有手工凭证时，
               才会回 503 <code>three_d_credential_missing</code>。自动签发开关需手工修改
               <code>features.three_d_auto_token</code> 并重启。</div>
+            <div class="switch"><span class="lb">托管 web_search（服务端联网）</span>
+              <input type="checkbox" name="hosted_web_search_enabled"></div>
+            <div class="hint">默认开启。开着时 /v1/responses 的托管 <code>web_search</code> 与 /v1/messages 的 <code>web_search</code> 服务端工具由网关执行（探测 → 检索 → 注入）：每轮先多打一次非流式上游，模型不需要搜索时这轮白跑一遍、积分多扣一次，客户端首字也被它整段拖住。关掉后不探测不检索，直接按普通对话跑（模型靠自身知识回答）。保存即热生效。</div>
+            <div class="switch"><span class="lb">工具结果后短答续写救援（toolonly）</span>
+              <input type="checkbox" name="toolonly_enabled"></div>
+            <div class="hint">默认开启。工具返回后若模型只输出极短过渡句就收尾，自动安全续写一次且仅采纳结构化工具调用；声明了 <code>SendToUser</code> 类交付工具的 Agent 自动豁免。关闭后不再触发该续写，保存即热生效。</div>
             <div class="switch"><span class="lb">会话粘性路由</span>
               <input type="checkbox" name="session_sticky_enabled"></div>
             <div class="hint" style="margin-top:10px">Upstash Redis 镜像、凭证目录与状态文件路径需手工编辑配置文件（判为重启项）。</div>
@@ -4204,6 +4368,25 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
             <div class="hint" style="margin-top:8px">「运行日志」按天落盘（<code>logging.panel_log_enabled</code> /
               <code>panel_log_retention_days</code> / <code>panel_log_max_mb</code>，缺省开、保留 7 天、上限 50 MiB）：
               重启后自动回填最近日志，页面右上「导出 ZIP」可按今日 / 3 天 / 7 天打包下载。</div>
+          </div>
+        </div>
+
+        <div class="box" data-cfg-cat="ops">
+          <header><h3>告警与 Webhook（含 pool_pct_high）</h3><span class="grow"></span><span class="note">改动需重启进程</span></header>
+          <div class="pad">
+            <div class="switch"><span class="lb">启用告警 Webhook</span>
+              <input type="checkbox" name="alert_enabled"></div>
+            <label class="fld"><span class="lb">Webhook 地址</span>
+              <input name="alert_webhook_url" placeholder="https://example.com/webhook">
+              <span class="hint">用于账号健康、WAF、积分 3 日到期提醒与额度池使用率告警；留空保存即清掉，改动需重启</span></label>
+            <div class="grid2">
+              <label class="fld"><span class="lb">额度池使用率告警阈值（%，pool_pct_high）</span>
+                <input name="alert_pool_pct_threshold" type="number" min="0" max="100" step="1" placeholder="0">
+                <span class="hint">0 = 关闭；如填 85 表示模型额度池使用率 ≥ 85% 时触发 warning 告警，改动需重启</span></label>
+              <label class="fld"><span class="lb">监控模型白名单（pool_pct_models）</span>
+                <input name="alert_pool_pct_models" placeholder="留空 = 全部模型，或 cn:glm-5.2, global:gpt-5.4">
+                <span class="hint">逗号分隔模型全名；留空表示监控全部模型行，留空保存即清掉，改动需重启</span></label>
+            </div>
           </div>
         </div>
 
@@ -4264,6 +4447,14 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
                 <option value="success">成功</option>
                 <option value="429">429 限流</option>
                 <option value="error">错误</option>
+              </select>
+            </div>
+            <div class="events-filter-group">
+              <label for="eventFilterEffort">推理</label>
+              <select id="eventFilterEffort">
+                <option value="">全部</option>
+                <option value="off">关闭思考</option>
+                <option value="on">开启思考</option>
               </select>
             </div>
             <span class="trange" id="reqRange"></span>
@@ -4734,6 +4925,7 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
     <span>更多</span>
   </button>
 </nav>
+<div id="pkTip" class="pk-tip" hidden></div>
 <script src="app.js"></script>
 <script src="/pwa/register.js" defer></script>
 </body>

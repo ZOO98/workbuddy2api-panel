@@ -977,7 +977,8 @@ func TestStreamNormalPassthroughRegression(t *testing.T) {
 		raw  string
 	}{
 		{"带 DONE 的正常流", sseFixture},
-		{"漏发 DONE 自动补", "data: {\"id\":\"x1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"}}]}\n\n"},
+		{"漏发 DONE 自动补", `data: {"id":"x1","choices":[{"index":0,"delta":{"content":"hi"}}]}` + "\n\n" +
+			`data: {"id":"x1","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}` + "\n\n"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -1194,6 +1195,36 @@ func TestUserResourceSnapshotBuckets(t *testing.T) {
 	}
 	if !earliestAt.Equal(d2a) || earliestRemaining != 100 {
 		t.Fatalf("earliest=%v/%d want %v/100", earliestAt, earliestRemaining, d2a)
+	}
+}
+
+func TestResourcePointPacksAreNotCredits(t *testing.T) {
+	end := time.Now().In(softRateResetLoc).AddDate(1, 0, 0).Truncate(time.Second)
+	payload := `{"code":0,"data":{"Response":{"Data":{"Accounts":[` +
+		`{"PackageName":"trial","CapacityUnit":"credits","CycleCapacitySize":500,"CycleCapacityRemain":124,"CycleCapacityUsed":376,` +
+		`"DeductionEndTime":` + fmt.Sprintf("%d", end.UnixMilli()) + `},` +
+		`{"PackageName":"points","CapacityUnit":"point","CycleCapacitySize":15000,"CycleCapacityRemain":15000,"CycleCapacityUsed":0,` +
+		`"DeductionEndTime":` + fmt.Sprintf("%d", end.UnixMilli()) + `}` +
+		`]}}}}`
+	c := testClient(func(r *http.Request) (*http.Response, error) { return jsonResp(200, payload), nil })
+	a := &auth.Auth{AccessToken: "at", UID: "u1"}
+
+	packs, remain, size, err := c.CreditPackages(a)
+	if err != nil {
+		t.Fatalf("packages: %v", err)
+	}
+	if remain != 124 || size != 500 || len(packs) != 1 {
+		t.Fatalf("packages remain/size/n=%d/%d/%d want 124/500/1", remain, size, len(packs))
+	}
+	remain, total, _, _, _, buckets, err := c.UserResourceSnapshot(a, 0)
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+	if remain != 124 || total != 500 {
+		t.Fatalf("snapshot remain/total=%d/%d want 124/500", remain, total)
+	}
+	if len(buckets) != 1 || buckets[0].Remain != 124 {
+		t.Fatalf("buckets=%+v want one bucket of 124", buckets)
 	}
 }
 

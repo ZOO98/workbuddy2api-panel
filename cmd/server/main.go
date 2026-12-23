@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	_ "net/http/pprof" // WB2API_PPROF 打开时提供 /debug/pprof（默认无监听）
@@ -18,6 +19,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -183,6 +185,7 @@ func main() {
 	p.SetReserveCreditsByRealm(cfg.Pool.ReserveCreditsByRealm)
 	p.SetReserveCreditsByUID(cfg.Pool.ReserveCreditsByUID) // 账号级覆盖（#68）：空表 = 不启用
 	p.SetPreferExpiring(cfg.Pool.PreferExpiring, cfg.ExpiringSoonDur)
+	p.SetExpiringFirst(cfg.Pool.ExpiringTodayFirst, cfg.Pool.ExpiringFirstDays)
 	p.SetAccountPriority(cfg.Pool.AccountPriority) // 账号优先级/占比（issue #62）：空表 = 不启用
 	p.SetAccountShare(cfg.Pool.AccountShare)
 	// 选号策略（pool.selection_strategy）：weighted 缺省 / round_robin / sequential。
@@ -276,6 +279,8 @@ func main() {
 	}
 	// 聊天 SSE 流中空闲上限（S3 空闲监控读取）。
 	up.IdleTimeout = time.Duration(cfg.Upstream.IdleTimeoutSeconds) * time.Second
+	// 按模型/档位覆盖空闲上限（键 "model" 或 "model|effort"）。
+	up.SetModelIdleTimeouts(cfg.ModelIdleTimeoutDurations())
 	// 连接池按凭据隔离：默认开（nil = 开）。关掉即回落单池，见 upstream.connPool。
 	connPoolOn := cfg.Upstream.ConnPoolPerCredential == nil || *cfg.Upstream.ConnPoolPerCredential
 	up.ConfigureConnPool(connPoolOn, cfg.Upstream.ConnPoolMaxIdentities, cfg.Upstream.ConnPoolIdleSeconds)
@@ -291,6 +296,7 @@ func main() {
 	up.ProxyPool = proxies
 	up.SanitizeFingerprints.Store(cfg.Features.SanitizeBlacklistFingerprints)
 	up.SanitizeBrandScope.Store(cfg.Features.SanitizeBrandScope)
+	upstream.SetRedact(cfg.Features.RedactEnabled, cfg.Features.RedactWords, cfg.Features.RedactAllow)
 	up.KeepRecentRounds.Store(int64(cfg.Prompt.KeepRecentRounds))
 	// 思考档位策略（thinking 节）：启动装载，面板保存配置时经 saveConfig 热更新。
 	up.SetEffortPolicy(effortPolicyOf(cfg))
@@ -312,6 +318,9 @@ func main() {
 		} else {
 			log.Printf("指纹脱敏已启用；品牌词规则作用于所有消息角色（features.sanitize_brand_scope=all）")
 		}
+	}
+	if cfg.Features.RedactEnabled {
+		log.Printf("出站 prompt 双向脱敏已启用（features.redact_enabled）：自定义脱敏词 %d 个（原值只在内存中）", len(cfg.Features.RedactWords))
 	}
 	// 出站 UA 与归属头（issue #42 + 上游同步）：
 	// UserAgent 非空则完全覆盖；ClientVersion/CliVersion 缺省对齐官方形态；
@@ -396,6 +405,8 @@ func main() {
 		AccountSpreadMinGapSeconds: cfg.Schedule.AccountSpreadMinGapSeconds,
 		// 启动补跑去重：与 state.json 同目录，重启多次只在当天补一轮。
 		RunStampFile: filepath.Join(filepath.Dir(cfg.StateFile), "task-runs.json"),
+		// 积分到期提醒去重记账：与 state.json 同目录，重启不重发当天已发过的。
+		CreditReminderFile: filepath.Join(filepath.Dir(cfg.StateFile), "credit-reminders.json"),
 	})
 	// 扫描周期：0 = 关闭（开关关着时也不启动）。热改走同一入口。
 	if cfg.Pool.QuotaScanEnabled {
@@ -477,6 +488,8 @@ func main() {
 		TTSEnabled:            cfg.Features.TTSEnabled,
 		ASREnabled:            cfg.Features.ASREnabled,
 		NarrationOff:          !cfg.Features.NarrationEnabled,
+		WebSearchOff:          !cfg.Features.HostedWebSearchEnabled,
+		ToolOnlyOff:           !cfg.Features.ToolOnlyEnabled,
 		LoginBindOff:          !cfg.Features.LoginBindProxy,
 		WatermarkStripEnabled: cfg.Features.WatermarkStripEnabled,
 		ThreeDEnabled:         cfg.Features.ThreeDEnabled,
@@ -691,6 +704,7 @@ func main() {
 		RedisMode:         redisMode,
 		SoftCooldown:      cfg.SoftRateDur,
 		Panel:             pn,
+		PanelPath:         cfg.Panel.Path,
 		Live:              live,
 		Usage:             rec,
 		RequestLog:        requestLog,
@@ -804,7 +818,9 @@ func main() {
 		ForTicks:         cfg.Alerting.ForTicks,
 		ClearTicks:       cfg.Alerting.ClearTicks,
 		SendResolve:      cfg.Alerting.SendResolve,
-	}, alertSource{pool: p, h: gw})
+		PoolPctThreshold: cfg.Alerting.PoolPctThreshold,
+		PoolPctModels:    cfg.Alerting.PoolPctModels,
+	}, alertSource{pool: p, h: gw, modelLimits: modelLimits})
 	// 认证债务审计：5 分钟一次，状态变化才打日志/推送。重登、封禁、RT 失效倒计时
 	// 都从这里出，不再要求运维盯面板。
 	go authAudit(ctx, p, mon)
@@ -812,6 +828,8 @@ func main() {
 		go mon.Run(ctx)
 		// 排程轮次结果汇总的推送出口（告警 webhook 同一条管道；未启用则只落面板日志）。
 		pn.SetNotifier(mon.Notify)
+		// 积分到期提醒复用同一条 webhook（未启用告警时这里不注入，只剩进程日志）。
+		sch.SetNotifier(mon.Notify)
 		log.Printf("alerting: webhook on, every %ds", cfg.Alerting.IntervalSeconds)
 		// 上游目录改版监控也走这条管道（未启用告警时只写日志，见下方 watchdog 段）。
 		if cfg.Watchdog.Enabled {
@@ -878,8 +896,8 @@ func main() {
 	if warn := insecureKeyWarning(cfg.Listen, cfg.APIKey); warn != "" {
 		log.Printf("WARN: %s", warn)
 	}
-	log.Print(listenBanner(cfg.Listen, loadedFrom, cfg.APIKey))
-	panelURL := "http://127.0.0.1" + panelListenPath(cfg.Listen) + "/panel/"
+	log.Print(listenBanner(cfg.Listen, loadedFrom, cfg.APIKey, cfg.Panel.Path))
+	panelURL := "http://127.0.0.1" + panelListenPath(cfg.Listen) + cfg.Panel.Path + "/"
 	go startDesktop(ctx, stop, panelURL, desktopStatsFor(p, rec), cfg.AuthDir)
 	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 		p.Flush() // 监听失败时信号路径不会跑：这里同样兜底落盘再退
@@ -969,9 +987,9 @@ func desktopStatsFor(p *pool.Pool, rec *usage.Recorder) desktopStatsFunc {
 // listenBanner 组装启动横幅。api_key 的来源必须写明（issue #155：改了 config.json 却不
 // 生效，旧日志只写 api_key=true，看不出是 WB2A_API_KEY 覆盖了文件还是改错了文件），
 // 密钥本身只出掩码。path 传「实际加载的那份」，退回默认时传空。
-func listenBanner(listen, path, key string) string {
-	return fmt.Sprintf("workbuddy2api listening on %s (api_key=%s, 来源 %s)，控制台 http://127.0.0.1%s/panel/",
-		listen, maskSecret(key), apiKeySource(path), panelListenPath(listen))
+func listenBanner(listen, path, key, panelPath string) string {
+	return fmt.Sprintf("workbuddy2api listening on %s (api_key=%s, 来源 %s)，控制台 http://127.0.0.1%s%s/",
+		listen, maskSecret(key), apiKeySource(path), panelListenPath(listen), panelPath)
 }
 
 // apiKeySource 报生效的 api_key 来自哪里，顺序同 applyEnv：env 非空即覆盖文件。
@@ -1023,7 +1041,7 @@ func configureThreeDCredentials(up *upstream.Client, cfg *Config) *upstream.Stat
 //
 // 热生效范围（设计取舍）：
 //   - api_key / cooldown.soft_rate / features.sanitize_blacklist_fingerprints → livecfg 快照
-//   - pool.* → pool.SetBreaker/SetMaxInFlight/SetSoftRateMax/SetWeights/SetCostExploreInterval/SetPreferExpiring（含快过期窗口）/SetAccountPriority/SetAccountShare/SetCreditFloor
+//   - pool.* → pool.SetBreaker/SetMaxInFlight/SetSoftRateMax/SetWeights/SetCostExploreInterval/SetPreferExpiring（含快过期窗口）/SetExpiringFirst/SetAccountPriority/SetAccountShare/SetCreditFloor
 //   - schedule.* → scheduler.Reconfigure/SetBalanceInterval/SetExpiringSoonWindow
 //
 // 需重启（涉及监听地址、HTTP client 超时、auth_dir 等装配期依赖）：
@@ -1169,6 +1187,8 @@ func saveConfig(raw []byte, path string, live *livecfg.Holder, p *pool.Pool, up 
 		TTSEnabled:            newCfg.Features.TTSEnabled,
 		ASREnabled:            newCfg.Features.ASREnabled,
 		NarrationOff:          !newCfg.Features.NarrationEnabled,
+		WebSearchOff:          !newCfg.Features.HostedWebSearchEnabled,
+		ToolOnlyOff:           !newCfg.Features.ToolOnlyEnabled,
 		LoginBindOff:          !newCfg.Features.LoginBindProxy,
 		WatermarkStripEnabled: newCfg.Features.WatermarkStripEnabled,
 		ThreeDEnabled:         newCfg.Features.ThreeDEnabled,
@@ -1200,6 +1220,7 @@ func saveConfig(raw []byte, path string, live *livecfg.Holder, p *pool.Pool, up 
 		up.ProxyPool.SetExitLookup(newCfg.Features.ProxyExitLookup)
 	}
 	up.SanitizeBrandScope.Store(newCfg.Features.SanitizeBrandScope)
+	upstream.SetRedact(newCfg.Features.RedactEnabled, newCfg.Features.RedactWords, newCfg.Features.RedactAllow)
 	up.KeepRecentRounds.Store(int64(newCfg.Prompt.KeepRecentRounds))
 	// 3D 临时凭证热生效：面板保存后整体替换手工凭证表（内容不进日志）。
 	// 自动签发开关（three_d_auto_token）只在启动时装配，面板改了它要重启才生效。
@@ -1232,6 +1253,7 @@ func saveConfig(raw []byte, path string, live *livecfg.Holder, p *pool.Pool, up 
 	p.SetCreditFloorMaxRate(newCfg.Pool.CreditFloorMaxRate) // 保底倍率上限热生效（0 = 严格模式）
 	p.SetWeights(newCfg.Pool.IdleWeightPerHour, newCfg.Pool.IdleWeightMax)
 	p.SetPreferExpiring(newCfg.Pool.PreferExpiring, newCfg.ExpiringSoonDur)
+	p.SetExpiringFirst(newCfg.Pool.ExpiringTodayFirst, newCfg.Pool.ExpiringFirstDays)
 	sch.SetExpiringSoonWindow(newCfg.ExpiringSoonDur)
 	sch.SetKeepaliveRefreshWindow(newCfg.KeepaliveRefreshWindowDur)
 	p.SetModelQuotaSkipPercent(newCfg.Pool.ModelQuotaSkipPercent) // 窗口百分比阈值热生效（0 = 关闭）
@@ -1310,6 +1332,10 @@ func restartRequiredFields(current, next *Config) []string {
 	changed("upstream.timeout_seconds", current.Upstream.TimeoutSeconds, next.Upstream.TimeoutSeconds)
 	changed("upstream.header_timeout_seconds", current.Upstream.HeaderTimeoutSeconds, next.Upstream.HeaderTimeoutSeconds)
 	changed("upstream.idle_timeout_seconds", current.Upstream.IdleTimeoutSeconds, next.Upstream.IdleTimeoutSeconds)
+	// map 用语义比较：nil 与空 map 等价（否则缺键配置 vs 面板提交空对象会误报）。
+	if !maps.Equal(current.Upstream.ModelIdleTimeoutSeconds, next.Upstream.ModelIdleTimeoutSeconds) {
+		out = append(out, "upstream.model_idle_timeout_seconds")
+	}
 	changed("upstream.user_agent", current.Upstream.UserAgent, next.Upstream.UserAgent)
 	changed("upstream.client_version", current.Upstream.ClientVersion, next.Upstream.ClientVersion)
 	changed("upstream.cli_version", current.Upstream.CliVersion, next.Upstream.CliVersion)
@@ -1342,13 +1368,32 @@ func restartRequiredFields(current, next *Config) []string {
 	// 实际扫描没起、也没有任何提示。
 	changed("pool.quota_scan_enabled", current.Pool.QuotaScanEnabled, next.Pool.QuotaScanEnabled)
 	// 模型白名单与开关同形：只在装配期注入 scheduler（没有热改入口），改完要重启。
-	changed("pool.quota_scan_models", current.Pool.QuotaScanModels, next.Pool.QuotaScanModels)
+	// 用 slices.Equal 而不是 reflect.DeepEqual：旧配置缺键/null 反序列化为 nil，
+	// 面板表单空输入提交 []（非 nil 空切片），两者语义完全一样（都不限白名单）；
+	// DeepEqual 会把它们判成变化，导致每次保存都误报需要重启。
+	if !slices.Equal(current.Pool.QuotaScanModels, next.Pool.QuotaScanModels) {
+		out = append(out, "pool.quota_scan_models")
+	}
 	changed("admin", current.Admin, next.Admin)
 	changed("metrics", current.Metrics, next.Metrics)
 	changed("alerting", current.Alerting, next.Alerting)
 	changed("logging.request_archive_enabled", current.Logging.RequestArchiveEnabled, next.Logging.RequestArchiveEnabled)
 	changed("logging.request_retention_days", current.Logging.RequestRetentionDays, next.Logging.RequestRetentionDays)
 	changed("logging.request_archive_max_mb", current.Logging.RequestArchiveMaxMB, next.Logging.RequestArchiveMaxMB)
+	// 面板访问路径与自动刷新间隔只在装配期读进路由/Panel.Config（无热改入口），UI 却可改；
+	// 不提示重启的话用户改完以为已生效（审计 L2）。
+	changed("panel.path", current.Panel.Path, next.Panel.Path)
+	changed("panel.poll_interval_sec", current.Panel.PollIntervalSec, next.Panel.PollIntervalSec)
+	// 以下 6 项同样只在装配期注入（NewHandler/探针启动），saveConfig 不更新，漏列会让
+	// 面板报「已保存」而运行值没变。
+	changed("server.max_payload_bytes", current.Server.MaxPayloadBytes, next.Server.MaxPayloadBytes)
+	changed("server.head_keepalive", current.Server.HeadKeepalive, next.Server.HeadKeepalive)
+	changed("server.pseudo_stream", current.Server.PseudoStream, next.Server.PseudoStream)
+	changed("upstream.restriction_hold_seconds", current.Upstream.RestrictionHoldSeconds, next.Upstream.RestrictionHoldSeconds)
+	if !maps.Equal(current.Upstream.ModelHeaderTimeoutSeconds, next.Upstream.ModelHeaderTimeoutSeconds) {
+		out = append(out, "upstream.model_header_timeout_seconds")
+	}
+	changed("schedule.window_probe_enabled", current.Schedule.WindowProbeEnabled, next.Schedule.WindowProbeEnabled)
 	changed("server.read_timeout", current.Server.ReadTimeout, next.Server.ReadTimeout)
 	changed("server.shutdown_timeout", current.Server.ShutdownTimeout, next.Server.ShutdownTimeout)
 	return out

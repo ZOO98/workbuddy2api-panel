@@ -3,13 +3,15 @@
  * 由 index.html 的 <head> 同步加载（早于样式表），避免首帧闪烁与手机桌面模式缩放异常。
  */
 (function () {
-  var saved = 'light';
+  var saved = 'auto';
   try {
-    saved = localStorage.getItem('wb2api.theme') || 'light';
+    saved = localStorage.getItem('wb2api.theme') || 'auto';
   } catch (e) {
-    /* 隐私模式或禁用存储：回退默认浅色 */
+    /* 隐私模式或禁用存储：退回跟随系统 */
   }
-  var eff = saved === 'dark' ? 'dark' : 'light';
+  var eff = saved === 'auto'
+    ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    : saved;
   var el = document.documentElement;
   el.setAttribute('data-theme', eff);
 
