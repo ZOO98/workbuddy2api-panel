@@ -1,3 +1,7 @@
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+> **License Notice**: Upstream code retains its original [LICENSE](./LICENSE); all modifications and additions by ZOO98 are licensed under [MITNC-1.1 (MIT + No Capture)](./LICENSE-MITNC).
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/DGZSbot/ai-icon/refs/heads/main/WorkBuddy.png" alt="WorkBuddy2API" width="120">
 </p>
