@@ -1828,6 +1828,127 @@ html[data-view="mobile"] .acc-cards {
   opacity: .84;
 }
 .acc-card.mode-disabled:hover { opacity: 1; }
+.acc-card.has-auth-warn {
+  background: linear-gradient(180deg, rgba(220, 38, 38, .035) 0%, var(--surface) 100%);
+  border-color: rgba(220, 38, 38, .32);
+}
+[data-theme="dark"] .acc-card.has-auth-warn {
+  background: linear-gradient(180deg, rgba(248, 113, 113, .08) 0%, var(--surface) 100%);
+  border-color: rgba(248, 113, 113, .36);
+}
+.acc-card-alert {
+  margin-top: 7px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(220, 38, 38, .22);
+  background: rgba(254, 242, 242, .88);
+  color: #b91c1c;
+  font-size: 11px;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+[data-theme="dark"] .acc-card-alert {
+  border-color: rgba(248, 113, 113, .30);
+  background: rgba(239, 68, 68, .12);
+  color: #fca5a5;
+}
+.acc-alert-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(220, 38, 38, .12);
+  color: #b91c1c;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-theme="dark"] .acc-alert-tag {
+  background: rgba(248, 113, 113, .20);
+  color: #fecaca;
+}
+.acc-alert-txt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-auth-alert-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(254, 242, 242, .70);
+  color: #991b1b;
+  font-size: 12px;
+}
+[data-theme="dark"] .acc-auth-alert-bar {
+  background: rgba(239, 68, 68, .10);
+  color: #fca5a5;
+}
+.acc-auth-alert-bar[hidden] { display: none; }
+.acc-auth-alert-lbl {
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.acc-alert-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(220, 38, 38, .32);
+  background: #ffffff;
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1;
+  min-height: 0;
+}
+.acc-alert-chip:hover {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+.acc-alert-chip.on {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+[data-theme="dark"] .acc-alert-chip {
+  background: rgba(15, 23, 42, .55);
+  border-color: rgba(248, 113, 113, .40);
+  color: #fca5a5;
+}
+[data-theme="dark"] .acc-alert-chip.on {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+.acc-auth-alert-names {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sPoolAlertBadge {
+  cursor: pointer;
+  min-height: 0;
+  line-height: 1.2;
+}
+#sPoolAlertBadge[hidden] { display: none; }
 .acc-card-head {
   display: flex;
   align-items: center;
@@ -2647,6 +2768,10 @@ html[data-view="mobile"][data-mob-density="lite"] .acc-credit-row { margin-top: 
 html[data-view="mobile"][data-mob-density="lite"] .acc-credit-lbl { font-size: 10px; }
 html[data-view="mobile"][data-mob-density="lite"] .acc-credit-track { height: 4px; }
 html[data-view="mobile"][data-mob-density="lite"] .acc-credit-val { font-size: 11px; }
+html[data-view="mobile"][data-mob-density="lite"] .acc-card-alert { margin-top: 5px; padding: 3px 6px; font-size: 10px; gap: 4px; }
+html[data-view="mobile"][data-mob-density="lite"] .acc-alert-tag { height: 15px; padding: 0 4px; font-size: 9.5px; }
+html[data-view="mobile"][data-mob-density="lite"] .acc-auth-alert-bar { padding: 6px 10px; gap: 6px; font-size: 11px; }
+html[data-view="mobile"][data-mob-density="lite"] .acc-alert-chip { height: 20px; padding: 0 6px; font-size: 10.5px; }
 html[data-view="mobile"][data-mob-density="lite"] .acc-card-foot { margin-top: 5px; padding-top: 5px; font-size: 10.5px; }
 html[data-view="mobile"][data-mob-density="lite"] .acc-link-btn { font-size: 10.5px; padding: 1px 3px; }
 
@@ -3087,7 +3212,8 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
         <div class="hero-card hero-pool">
           <div class="hero-hd">
             <span class="hero-lb">账号池状态</span>
-            <span class="hero-sub">实时节点可用度</span>
+            <span class="hero-sub" id="sPoolSub">实时节点可用度</span>
+            <button type="button" class="hero-pct bad" id="sPoolAlertBadge" hidden></button>
           </div>
           <div class="hero-main">
             <div class="hero-num" id="sTotal">-</div>
@@ -3218,6 +3344,7 @@ html[data-view="mobile"][data-mob-density="lite"] #logBox {
             <button class="xs" id="btnTokenUnit" title="切换用量数字的计量单位：英文缩写（k/m/b）或中文数量级（万/亿/万亿/亿亿）。只影响显示，不影响数据。">单位：英文</button>
           </div>
         </header>
+        <div id="accAuthAlertBar" class="acc-auth-alert-bar" hidden></div>
         <!-- 多选批量：只在勾选了账号时出现。作用域是勾选集合（跨筛选保留），
              与「组内批量」（按当前分组）不是一回事，文案各自写明。 -->
         <div id="accSelBar" class="sel-bar" hidden>

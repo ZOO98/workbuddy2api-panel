@@ -890,6 +890,7 @@ function renderAccounts(list) {
       setHTML(tb, '<tr><td colspan="10">' + emptyMsg + '</td></tr>');
     }
     if ($('accCards')) $('accCards').innerHTML = '<div style="grid-column:1/-1">' + emptyMsg + '</div>';
+    if (typeof renderAccountAuthAlerts === 'function') renderAccountAuthAlerts(lastAccountsList);
     return;
   }
 
@@ -1047,6 +1048,7 @@ function renderAccounts(list) {
       ].filter(html => html !== null).map(html => html || '<span class="slot" aria-hidden="true"></span>').join('') +
       '</div></td></tr>';
   }).join(''));
+  if (typeof renderAccountAuthAlerts === 'function') renderAccountAuthAlerts(lastAccountsList);
   if (typeof renderAccountCards === 'function') renderAccountCards(filtered);
 }
 
@@ -9747,6 +9749,100 @@ function accountCreditTier(tot, unlimited) {
   return 'tier-green';
 }
 
+const AUTH_ALERT_STATES = [
+  ['reauth', '待重登'],
+  ['restricted', '上游封禁'],
+  ['session_dead', '疑似登录失效'],
+  ['renew_dead', '续期失效'],
+];
+
+function applyAuthAlertFilter(stateKey) {
+  const next = accStateFilter === stateKey ? '' : stateKey;
+  accStateFilter = next;
+  prefSet('accState', accStateFilter);
+  if (next && accRealmFilter !== 'all') {
+    const hasInRealm = lastAccountsList.some(s =>
+      accStateOf(s) === next && (accRealmFilter === 'global' ? s.realm === 'global' : s.realm !== 'global')
+    );
+    if (!hasInRealm) accRealmFilter = 'all';
+  }
+  const sel = $('accStateFilter');
+  if (sel) sel.value = accStateFilter;
+  renderAccounts(lastAccountsList);
+}
+
+function renderAccountAuthAlerts(list) {
+  const accounts = Array.isArray(list) ? list : [];
+  const groups = [];
+  let totalAlerts = 0;
+  for (const [key, label] of AUTH_ALERT_STATES) {
+    const hits = accounts.filter(s => accStateOf(s) === key);
+    if (hits.length) {
+      groups.push({ key, label, hits });
+      totalAlerts += hits.length;
+    }
+  }
+  const badge = $('sPoolAlertBadge');
+  const sub = $('sPoolSub');
+  if (badge) {
+    if (totalAlerts > 0) {
+      const tip = groups.map(g => g.label + ' ' + g.hits.length + '（' +
+        g.hits.slice(0, 3).map(a => a.nickname || (a.uid || '').slice(0, 8)).join('、') +
+        (g.hits.length > 3 ? ' 等' : '') + '）').join('；') + ' — 点击筛选';
+      badge.textContent = totalAlerts + ' 账号异常';
+      badge.title = tip;
+      badge.dataset.firstState = groups[0].key;
+      badge.hidden = false;
+      if (sub) sub.hidden = true;
+    } else {
+      badge.hidden = true;
+      badge.textContent = '';
+      if (sub) sub.hidden = false;
+    }
+  }
+  const bar = $('accAuthAlertBar');
+  if (!bar) return;
+  if (!totalAlerts) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  const allAffected = [];
+  for (const g of groups) {
+    for (const a of g.hits) allAffected.push(a.nickname || (a.uid || '').slice(0, 8));
+  }
+  const namesTxt = allAffected.slice(0, 3).join('、') +
+    (allAffected.length > 3 ? ' 等 ' + allAffected.length + ' 个' : '') +
+    ' · 点击标签快速筛选，建议尽快重登或处置';
+  bar.innerHTML =
+    '<span class="acc-auth-alert-lbl">鉴权异常提醒</span>' +
+    groups.map(g =>
+      '<button type="button" class="acc-alert-chip' + (accStateFilter === g.key ? ' on' : '') +
+      '" data-auth-filter="' + esc(g.key) + '">' + esc(g.label) + ' ' + g.hits.length + '</button>'
+    ).join('') +
+    '<span class="acc-auth-alert-names" title="' + esc(allAffected.join('、')) + '">' + esc(namesTxt) + '</span>';
+  bar.hidden = false;
+}
+
+if ($('accAuthAlertBar')) {
+  $('accAuthAlertBar').addEventListener('click', ev => {
+    const btn = ev.target.closest('button[data-auth-filter]');
+    if (!btn) return;
+    applyAuthAlertFilter(btn.dataset.authFilter);
+  });
+}
+if ($('sPoolAlertBadge')) {
+  $('sPoolAlertBadge').addEventListener('click', () => {
+    const st = $('sPoolAlertBadge').dataset.firstState;
+    if (!st) return;
+    applyAuthAlertFilter(st);
+    const box = $('accPoolBox');
+    if (box && typeof box.scrollIntoView === 'function') {
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+}
+
 function renderAccountCards(filtered) {
   const host = $('accCards');
   if (!host) return;
@@ -9756,6 +9852,8 @@ function renderAccountCards(filtered) {
     const bl = (new Date(s.breaker_until || 0) - nowF) / 1000;
     const dg = (new Date(s.degrade_until || 0) - nowF) / 1000;
     const cool = Math.max(s.cool_remaining_sec || 0, bl > 0 ? bl : 0, dg > 0 ? dg : 0);
+    const isRenewDead = !!(s.renew_dead || s.auth_state === 'renew_dead');
+    const isSessionDead = s.auth_state === 'session_dead';
     let markCls = 'ok', markTxt = '可用';
     if (s.disabled) {
       markCls = 'bad';
@@ -9774,10 +9872,31 @@ function renderAccountCards(filtered) {
     } else if (s.reserve_blocked) {
       markCls = 'warn';
       markTxt = '保留积分';
-    } else if (s.auth_state === 'session_dead') {
-      markCls = 'warn';
+    } else if (isSessionDead) {
+      markCls = 'bad';
       markTxt = '待重登';
+    } else if (isRenewDead) {
+      markCls = 'bad';
+      markTxt = '续期失效';
     }
+    const renewTag = '不可续期' + (s.renew_dead_kind ? ' · ' + s.renew_dead_kind : '');
+    const renewDetail = s.access_expires
+      ? (typeof pkExpiryText === 'function' ? pkExpiryText(new Date(s.access_expires).getTime()) : '') + '后断服务，需重登'
+      : '到期即断服务，需重登';
+    const hasAuthWarn = !s.disabled && (isRenewDead || isSessionDead);
+    const authAlertHtml = !s.disabled
+      ? (isSessionDead
+          ? '<div class="acc-card-alert" title="疑似登录失效：上游已拒绝会话，需重新登录">' +
+              '<span class="acc-alert-tag">疑似登录失效</span>' +
+              '<span class="acc-alert-txt">上游已拒绝会话，需重新登录</span>' +
+            '</div>'
+          : (isRenewDead
+              ? '<div class="acc-card-alert" title="' + esc(renewTag + ' · ' + renewDetail) + '">' +
+                  '<span class="acc-alert-tag">' + esc(renewTag) + '</span>' +
+                  '<span class="acc-alert-txt">' + esc(renewDetail) + '</span>' +
+                '</div>'
+              : ''))
+      : '';
     const [tierCls, tierLabel] = accountPlanMeta(s);
     const unlimited = s.credits_total === -1;
     const rem = s.disabled && s.credits_raw > 0 ? Number(s.credits_raw) : Number(s.credits || 0);
@@ -9796,7 +9915,7 @@ function renderAccountCards(filtered) {
     const footMeta = [s.group ? '分组: ' + s.group : '', s.remark || '', realmTxt === 'Global' ? '国际版' : '国内版'].filter(Boolean).join(' · ');
     const tu = s.token_usage || {};
     const tokStr = formatTokenCount(tu.total_tokens);
-    return '<div class="acc-card mode-' + mode + '" data-uid="' + esc(s.uid) + '">' +
+    return '<div class="acc-card mode-' + mode + (hasAuthWarn ? ' has-auth-warn' : '') + '" data-uid="' + esc(s.uid) + '">' +
       '<div class="acc-card-head">' +
         '<div class="acc-card-title" title="' + esc(rawWho + ' (' + s.uid + ')') + '">' + displayNm + '</div>' +
         '<div class="sched-slider" role="radiogroup" aria-label="调度状态" data-mode="' + mode + '" data-uid="' + esc(s.uid) + '">' +
@@ -9816,6 +9935,7 @@ function renderAccountCards(filtered) {
         '<span class="acc-credit-track"><span class="acc-credit-fill ' + barTier + '" style="width:' + pct + '%"></span></span>' +
         '<span class="acc-credit-val">' + esc(credStr) + (unlimited ? '' : '<em>' + pct + '%</em>') + '</span>' +
       '</div>' +
+      authAlertHtml +
       '<div class="acc-card-foot">' +
         '<span class="acc-card-foot-l" title="' + esc(footMeta) + '">' + esc(footMeta) + '</span>' +
         '<span class="acc-card-foot-r">' +
@@ -9827,6 +9947,8 @@ function renderAccountCards(filtered) {
         '<div class="acc-det-kv"><span>账号 ID</span><code title="' + esc(s.uid) + '">' + esc(s.uid) + '</code></div>' +
         '<div class="acc-det-kv"><span>成功 / 失败</span><span>' + (s.success_count || 0) + ' / ' + (s.err_total || 0) + ' · ' + esc(tokStr) + '</span></div>' +
         '<div class="acc-det-kv"><span>出口代理</span><span>' + accountProxyHTML(s.uid) + '</span></div>' +
+        (isRenewDead ? '<div class="acc-det-kv"><span>续期状态</span><span class="ml-bad" title="' + esc(renewTag + ' · ' + renewDetail) + '">' + esc(renewTag + ' · ' + renewDetail) + '</span></div>' : '') +
+        (isSessionDead ? '<div class="acc-det-kv"><span>登录状态</span><span class="ml-bad">疑似登录失效 · 需重新登录</span></div>' : '') +
         (s.reason ? '<div class="acc-det-kv"><span>异常说明</span><span class="ml-bad" title="' + esc(s.reason) + '">' + esc(s.reason) + '</span></div>' : '') +
         '<div class="acc-det-acts">' +
           (personal ? '<button type="button" class="xs ghost" data-card-act="checkin" data-u="' + esc(s.uid) + '">' + (s.checkin_done ? '已签' : '签到') + '</button>' : '') +
